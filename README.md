@@ -23,4 +23,4 @@ references/           # 方法论细则与适配器说明
 
 ## 许可
 
-**专有许可（Proprietary）· All rights reserved**，详见 [`LICENSE`](LICENSE)。本仓库为私有用途，不构成任何形式的对外授权。
+**MIT License**，详见 [`LICENSE`](LICENSE)。本技能为开源许可；当前仅以私有仓库做内部沉淀测试，稳定版将开源分发。

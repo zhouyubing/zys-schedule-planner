@@ -1,42 +1,21 @@
-专有许可协议（Proprietary License）
-Copyright (c) 2026 周永三. All rights reserved.
+MIT License
 
-本作品指本仓库内的技能包，包括 SKILL.md 及其附带的脚本（scripts）、参考资料
-（references）、模板（templates）、资源文件（assets）与文档。本作品为著作权人
-所有，著作权人保留一切未在本协议中明示授予的权利。
+Copyright (c) 2026 周永三
 
-一、授权范围
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-通过 WorkBuddy 开放平台合法取得本作品的使用者，获得一项非独占、不可转让、
-不可再许可的许可：可在其本人或其所代表的一个组织实体的设备上安装并使用本作品。
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-二、限制
-
-未经著作权人事先书面同意，不得实施下列行为：
-
-1. 复制、发布、分发、出租、出借、出售、转售、再许可本作品或其任何部分；
-2. 修改、改编、翻译本作品，或基于本作品创作衍生作品；
-3. 将本作品或其衍生作品用于任何形式的商业性分发；
-4. 移除、遮蔽或规避本作品中的署名、许可声明或其他权利标识；
-5. 将本作品整体或实质性部分并入其他对外发布的产品。
-
-三、与平台条款的关系
-
-通过 WorkBuddy 开放平台取得本作品的，其获取与使用同时受该平台的服务条款约束；
-本协议与该平台条款存在冲突时，以平台条款为准。
-
-四、免责声明
-
-本作品按「现状」提供，不附带任何明示或默示的担保，包括但不限于适销性、特定
-用途适用性、无瑕疵与不侵权的担保。在任何情况下，著作权人均不对因使用或无法
-使用本作品而产生的任何直接、间接、偶然、特殊或后果性损害承担责任，即使已被告
-知该等损害的可能性。
-
-五、协议终止
-
-违反本协议任一条款的，本许可自违反之日起自动终止，使用者应立即停止使用本作品
-并删除其持有的全部副本。
-
-六、其他
-
-如需商业授权、二次分发授权或其他本协议未涵盖的使用方式，请与著作权人联系。
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
