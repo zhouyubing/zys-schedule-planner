@@ -11,6 +11,7 @@ category: productivity
 version: 2.0.0
 author: 周永三
 license: MIT
+visibility: open            # 开源许可：暂以私有仓库内部沉淀，稳定版计划开源分发
 agent_created: true
 ---
 
