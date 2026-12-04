@@ -159,3 +159,14 @@ agent_created: true
   - 能力矩阵驱动 + 失败成本升序分发 + 失败链隔离。
 - v2.1（规划）：习惯卡片增强、看板卡片内联编辑、日历周视图。
 - v3（预留）：系统日历适配器（iOS/Android）、清单类工具适配器、早间自动排程推送、CRM 联动。
+
+---
+
+## 变更记录
+
+> 每次改版本在此**新增一条**（新的在上）；与根目录 `CHANGELOG.md` 顶版保持同步。
+
+- **2.0.0**（2026-10-31）：**架构分层**：L1 内核（`methods` / `output-spec`，不含渠道名）｜L2 模型（`model.md`：三类对象 + 幂等键）｜L3 适配器（`local-md` / `library-board` / `libr
+- **1.0.0**（2026-10-31）：frontmatter 补齐 T2/T3 字段，`version: 1.0.0`，`quick_validate.py` 通过。
+
+> 完整迭代说明见 `CHANGELOG.md`。
