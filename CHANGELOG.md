@@ -74,6 +74,8 @@ R1A 四层 + 能力矩阵 + 双轨｜R2A WIP=3｜R3B 任务进看板、日程只
 
 ## 文档与其他变更（不升版）
 
+
+- **2026-12-05**：frontmatter 补齐 T3 字段（`summary` / `examples_zh` / `examples_en`），草稿经周老师改定后写入；同步 `check_skill --stage publish` 通过。不升版本号。
 - **2026-12-04**：frontmatter 增 `visibility: open`（`license: MIT` 不变）。周老师口径：本技能为**开源许可**，当前仅以私有仓库做内部沉淀测试，**稳定版计划开源分发**。不升版本号。
 - **2026-12-04**：补建本 CHANGELOG。
 

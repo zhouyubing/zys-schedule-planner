@@ -12,6 +12,15 @@ version: 2.0.0
 author: 周永三
 license: MIT
 visibility: open            # 开源许可：暂以私有仓库内部沉淀，稳定版计划开源分发
+summary: 周永三日程规划：以四象限／MoSCoW／PDCA／看板 WIP 做排程与任务规划，再分发到飞书日历、资料库与本地归档。
+examples_zh:
+  - 明天9:00见客户，11:00复盘会，下午写方案
+  - 这周怎么排
+  - 把这几件事放进看板
+examples_en:
+  - Plan my day: client meeting at 9, review at 11, proposal writing in the afternoon
+  - How should I schedule this week?
+  - Add these tasks to the kanban
 agent_created: true
 ---
 
