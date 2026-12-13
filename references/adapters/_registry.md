@@ -1,87 +1,134 @@
 # 适配器注册表（L4 调度层）
 
 > 本层是**唯一允许排序与降级**的地方。内核（L1）与模型（L2）不得引用本表。
+> **结构**：宿主 × 通道 二维矩阵。三个层——兜底层（永开）／通道层（按依赖+启用）／宿主看板层（按当前宿主匹配）。
 
-## 一、能力矩阵
-
-| 能力 | `local-md` | `library-board` | `library`（文档版） | `feishu-calendar` |
-| --- | --- | --- | --- | --- |
-| `write` 可写 | ✓ | ✓ | ✓ | ✓ |
-| `reminder` 原生提醒 | ✗ | ✗ | ✗ | **✓** |
-| `tags` 标签 | ✓ | ✓（multi_select） | ✗ | ✗ |
-| `status` 状态流转 | ✓ | **✓** | ✗ | ✗ |
-| `calendar_view` 日历视图 | ✗ | **✓**（自绘，待建） | ✗ | ✓ |
-| `read_back` 回读校验 | ✓ | ✓ | ✓ | ✓ |
-| `idempotent` 幂等 | 文件级 | 幂等键字段 | 覆盖写 | 自建（查重） |
-| 失败成本 | **最低** | 中低 | 中 | **最高** |
-| 授权依赖 | 无 | token | token | OAuth（易过期） |
-
-> `library-board` 是唯一同时具备 `status` + `calendar_view` 的适配器，对应 R3-B 的"任务进看板、事件进日历"。
-
-## 二、分发顺序（失败成本升序）
+## 一、分层总览
 
 ```
-① local-md  →  ② library-board  →  ③ library  →  ④ feishu-calendar
+兜底层（任何宿主可用，零依赖）
+└── local-md
+
+通道层（按「连接器已装 + 用户启用」双条件）
+├── feishu-calendar    飞书日历（event）
+├── feishu-task        飞书任务（task/habit）      未启用·待实测
+├── wecom-calendar     企业微信日历（event）        未启用·待实测
+└── dingtalk-calendar  钉钉日历（event）            未启用·待实测
+
+宿主文档层（WorkBuddy 宿主）
+└── workbuddy-md       Markdown 文档（移动阅读）
+
+宿主看板层（按当前宿主匹配，不跨宿主调用）
+├── workbuddy-board    WorkBuddy 工作台看板         启用（需首次配置）
+├── doubao-board       豆包工作看板                 未启用·待实测
+└── qwen-board         千问办公看板                 未启用·待实测
+```
+
+## 二、能力矩阵
+
+| 适配器 | 层 | 宿主 / 依赖 | write | reminder | tags | status | calendar_view | read_back | 状态 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `local-md` | 兜底 | 任意，零依赖 | ✓ | ✗ | ✓ | ✓ | ✗ | ✓ | **启用（必开）** |
+| `workbuddy-board` | 宿主看板 | WorkBuddy + `workbuddy-html` + library `database/` | ✓ | ✗ | ✓ | **✓** | **✓** | ✓ | **启用（需配置）** |
+| `workbuddy-md` | 宿主文档 | WorkBuddy + library `doc/` | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | **启用** |
+| `feishu-calendar` | 通道 | 飞书连接器 + `lark-calendar` | ✓ | **✓** | ✗ | ✗ | ✓ | ✓ | **启用** |
+| `feishu-task` | 通道 | 飞书连接器（任务权限域） | 预期 ✓ | 预期 ✓ | 预期 ✓ | 预期 ✓ | 预期 ✗ | 预期 ✓ | **未启用（待实测）** |
+| `wecom-calendar` | 通道 | 企业微信连接器 | 预期 ✓ | 预期 ✓ | ✗ | ✗ | ✓ | ✓ | **未启用（待实测）** |
+| `dingtalk-calendar` | 通道 | 钉钉连接器 | 预期 ✓ | 预期 ✓ | ✗ | ✗ | ✓ | ✓ | **未启用（待实测）** |
+| `doubao-board` | 宿主看板 | 豆包工作宿主 | 待实测 | 待实测 | 待实测 | 待实测 | 待实测 | 待实测 | **未启用（待实测）** |
+| `qwen-board` | 宿主看板 | 千问办公宿主 | 待实测 | 待实测 | 待实测 | 待实测 | 待实测 | 待实测 | **未启用（待实测）** |
+
+> `workbuddy-board` 是唯一同时具备 `status` + `calendar_view` 的适配器，对应 R3-B 的「任务进看板、事件进日历」。
+> `feishu-calendar` 是唯一具备原生提醒的适配器。
+
+## 三、分发顺序（分层，层间串行、层内按失败成本升序）
+
+```
+① 兜底层      local-md                     ← 必须最先成功
+② 宿主看板层  workbuddy-board / 当前宿主对应 board
+③ 宿主文档层  workbuddy-md
+④ 通道层      feishu-calendar（event）/ feishu-task（task）
+              wecom-calendar / dingtalk-calendar（按启用与对象类型）
 ```
 
 排序依据：
 
-| 渠道 | 为何在这个位置 |
+| 层 | 位置理由 |
 | --- | --- |
 | `local-md` | 零依赖，是**兜底底座**；它失败则整个任务失去可恢复点 |
-| `library-board` | 结构化写入，失败成本低、可增量修正；任务状态流的真相源 |
-| `library` | 需 token；成果面向移动阅读，失败可降级 |
-| `feishu-calendar` | 授权最易过期；写入最不可逆（视频会议字段无法 patch 删除） |
+| 宿主看板 | 结构化写入，失败成本低、可增量修正；任务状态流的真相源 |
+| 宿主文档 | 需 token；成果面向移动阅读，失败可降级 |
+| 通道 | 授权最易过期；写入最不可逆（飞书视频会议字段无法 patch 删除） |
 
-## 三、按对象类型过滤
+**调度规则三条**：
+
+1. **兜底层永远尝试**——`local-md` 必开不可关；
+2. **通道层双重判定**——连接器未装 或 用户未启用 → 不调用（不是「失败」，是「未适用」）；
+3. **宿主看板层按当前宿主匹配**——以 `profile.md` §五「当前宿主」为准，**不跨宿主调用**。
+
+## 四、按对象类型过滤
 
 | kind | 允许的适配器 |
 | --- | --- |
-| `event` | `local-md`、`library-board`（仅日历视图）、`library`、`feishu-calendar` |
-| `task` | `local-md`、`library-board`（**看板**）、`library` |
-| `habit` | `local-md`、`library-board`（**看板**）、`library` |
+| `event` | `local-md`、宿主看板（仅日历视图）、`workbuddy-md`、`feishu-calendar`、`wecom-calendar`、`dingtalk-calendar` |
+| `task` | `local-md`、宿主看板（**看板列**）、`workbuddy-md`、`feishu-task` |
+| `habit` | `local-md`、宿主看板（**看板列**）、`workbuddy-md`、`feishu-task` |
 
 约束（R3-B）：
-- `event` **不进看板列**——表中 `状态` 留空，自绘看板按 `类型` 过滤自然排除；
+- `event` **不进看板列**——表中「状态」留空，自绘看板按「类型」过滤自然排除；
 - `task` **不进日历事件**——无起止时间，写日历无意义；
 - 例外：用户要求任务在日历占位时，额外建一条 `event` 记录，共享幂等键。
 
-## 四、失败链规则
+## 五、失败链与「未启用」的区分
 
 | 情形 | 处理 |
 | --- | --- |
 | `local-md` 失败 | **严重故障**——先解决再继续，不得跳过、不得降级 |
-| `library-board` 失败 | 声明 + 登记待补；本地成果保留（状态流可在补写时重建） |
-| `library` 失败 | 降级声明 + 登记待补清单 + 保留本地成果 |
-| `feishu-calendar` 授权过期 | 走设备码自愈 → 结束本轮 → 补齐后**单独重试** |
+| 宿主看板失败 | 声明 + 登记待补；本地成果保留（状态流可在补写时重建） |
+| 宿主文档失败 | 降级声明 + 登记待补清单 + 保留本地成果 |
+| 通道授权过期 | 走自愈流程（见对应适配器）→ 结束本轮 → 补齐后**单独重试** |
 | 任一渠道失败 | 已成功渠道的成果**一律保留**，不整链重来 |
 
-## 五、幂等校验（写前）
+**「未启用」不等于「失败」**：目标渠道未启用时，不得尝试调用、不得登记待补，只需一句话说明：
+
+> 「`<渠道名>` 当前未启用（需安装 `<依赖>` 并在 profile 中开启），本次未写入该渠道。」
+
+**「未启用·待实测」的骨架适配器**（`feishu-task` / `wecom-calendar` / `dingtalk-calendar` / `doubao-board` / `qwen-board`）**一律不得调用**，回应口径：
+
+> 「`<渠道名>` 适配器目前仅为设计骨架（未实测），尚不可用；本次落到已启用渠道。」
+
+## 六、幂等校验（写前）
 
 1. 按 `idempotency_key` 在目标渠道查既有记录：
    - `local-md`：查 `归档/日程_<日期>.md` 中是否已有同标题块；
-   - `library-board`：`query_database_record` 按「幂等键 equals」查询；
-   - `library`：查同日期同标题文档；
-   - `feishu-calendar`：按标题 + 日期窗口查重。
+   - `workbuddy-board`：`db_query.py --ask records` 按「幂等键」`equals` 查询；
+   - `workbuddy-md`：查同日期同标题文档（命中则 `--node-id` 覆盖）；
+   - `feishu-calendar`：按标题 + 日期窗口（当日 ±1 天）查重。
 2. 命中 → **更新**既有记录；未命中 → 新建。
 3. 严禁同一次操作在渠道内产生两条同幂等键记录。
 
-## 六、接入新渠道的步骤（扩展性判据）
+## 七、接入新渠道的步骤（扩展性判据）
 
-1. 新建 `adapters/<name>.md`，写清六项：能力声明、写入步骤、字段映射、失败处理、回读方式、幂等策略；
-2. 在本文能力矩阵与分发顺序中各加一行；
+1. 新建 `adapters/<name>.md`，写清六项：能力声明、依赖前置、字段映射、失败处理、回读方式、幂等策略；
+2. 在 §一 分层总览、§二 能力矩阵、§三 分发顺序、§八 启用状态中各加一行；
 3. **L1 / L2 零改动**。
 
 若必须改 L1 或 L2 才能接入，说明该渠道的抽象不成立，应重新审视设计，而不是把渠道逻辑塞进内核。
 
-## 七、渠道启用状态
+## 八、渠道启用状态
 
 | 适配器 | 状态 | 说明 |
 | --- | --- | --- |
 | `local-md` | **启用（必开）** | 兜底底座，不可关闭 |
-| `library-board` | **启用（完整）** | 数据表「日程任务库」+ 数据页「日程工作台」（看板/日历双视图）均建成（2026-10-31） |
-| `library` | 启用 | 移动端简洁阅读版 |
+| `workbuddy-board` | **启用（需首次配置）** | 依赖 `workbuddy-html` 建表建页；配置见 `scripts/board_config.py` |
+| `workbuddy-md` | 启用 | 移动端简洁阅读版（Markdown 文档） |
 | `feishu-calendar` | 启用 | 对外可见 + 原生提醒 |
-| ~~`flowix-kanban`~~ | **已移除**（2026-10-31） | 弃用原因：视图 filter 语法不明、`create` 无法命名、MCP 写通道不可用且 CLI 无 collection 写——接入成本高于收益 |
+| `feishu-task` | 未启用（待实测） | 骨架，见 `feishu-task.md` |
+| `wecom-calendar` | 未启用（待实测） | 骨架，需企微连接器 |
+| `dingtalk-calendar` | 未启用（待实测） | 骨架，需钉钉连接器 |
+| `doubao-board` | 未启用（待实测） | 骨架，需豆包工作宿主 |
+| `qwen-board` | 未启用（待实测） | 骨架，需千问办公宿主 |
 
-未启用的适配器不得调用。
+**宿主判定**：以 `profile.md` §五「当前宿主」为准；未声明时默认 `workbuddy`，并在首次输出中提示补齐。
+
+未启用的适配器**不得调用**。

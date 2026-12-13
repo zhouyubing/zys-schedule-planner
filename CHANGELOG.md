@@ -1,7 +1,35 @@
-# CHANGELOG · 周永三日程规划（zys-schedule-planner）
+# CHANGELOG · 日程秘书（zys-schedule-planner）
 
 > 版本语义：**major** = 架构分层或对象模型不兼容变更；**minor** = 新增方法／适配器／视图能力；**patch** = 规则纠偏与文档校准。
 > **补建说明**：本文件于 **2026-12-04** 按 `SKILL.md`、`references/`、PRD 文档与工作日志回溯补建。技能早期为「简档」（仅 `name` / `description` / `agent_created`），无版本号登记。
+> **更名说明**：**自 v2.1.0 起，中文名由「周永三日程规划」改为「日程秘书」**；此前条目保留原名以便追溯。技能 ID / slug / 仓库名不变。
+
+---
+
+## v2.1.0 · 2026-12-13
+
+**性质**：minor——更名 + 脱敏 + 配置化 + 接口对齐 + 架构升维。**对象模型（event/task/habit、幂等键规则）未变更**。
+
+### 决策（作者拍板）
+
+Q1 先改造后公开｜Q2 通用可配置适配器 + `library-board` → `workbuddy-board`｜Q3 作息外置模板｜Q4 看板页随包｜Q5 补入 `scripts/`｜Q6 升 v2.1.0｜Q7 中文名「日程秘书」，ID 不变｜Q8 `library` → `workbuddy-md`｜Q9 建 5 个骨架｜Q10 跟随官方新口径（绑表页归 `workbuddy-html`）｜Q11 不留旧脚本兼容期。
+
+### 变更
+
+- **更名**：`display_name` / `displayName` → 日程秘书；`display_name_en` → `Schedule Planner`；H1 → 日程秘书（ZYS Schedule Planner）。
+- **脱敏**：清除全部私有资源标识（数据表/空间/节点/页面块 ID、私有链接、字段 ID）、个人身份与作息硬约束、真实业务事件描述、内部路径。
+- **配置化**：新增 `scripts/board_config.py`，资源 ID 移入 `widget-config.json`（profile 同目录，不入库）；`assets/schedule_board.html` 的库 ID 改为 URL `?db=` 或 `localStorage` 读取。
+- **接口对齐 library 5.13.x**：旧版四个查询／写入脚本改为 `db_query.py` / `db_create.py` / `db_edit.py` / `db_delete.py` 四入口；文档创建由 `doc/` 下的旧脚本改为 `doc/scripts/document.py`。
+- **架构升维**：注册表由一维列表改为**宿主 × 通道 二维四层**——兜底层 / 通道层 / 宿主文档层 / 宿主看板层；新增「未启用 ≠ 失败」的调度口径。
+- **适配器改名**：`library-board` → `workbuddy-board`；`library` → `workbuddy-md`；视图实现细节拆出 `workbuddy-board-page.md`。
+- **新增骨架（未启用·待实测）**：`feishu-task`、`wecom-calendar`、`dingtalk-calendar`、`doubao-board`、`qwen-board`。
+- **新增资产**：`assets/profile.template.md`、`assets/schedule_board.html`、`scripts/gen_feishu_payload.py`（通用时间换算，替代原一次性活动脚本）、`scripts/check_update.py`、`edition.json`、`README.md`。
+- **文档**：`README` 按骨架重写；`SKILL.md` 补 `tags` / `author_url` / `author_email`，修复 2.0.0 变更记录条目截断；`checklist` 增 2 条红线（禁止调用未启用渠道、禁止调用待实测骨架）。
+
+### 验证
+
+- `check_skill.py --stage publish` 通过；私有 ID / 个人身份 / 旧脚本引用 grep 归零。
+- 文件数 11 → 22。
 
 ---
 
@@ -9,7 +37,7 @@
 
 **性质**：major——R1–R4 架构重构（四层 + 能力矩阵 + 双轨）。
 
-### 决策（周老师拍板）
+### 决策（作者拍板）
 
 R1A 四层 + 能力矩阵 + 双轨｜R2A WIP=3｜R3B 任务进看板、日程只进日历视图｜R4A 先改造后迁移。
 
@@ -17,12 +45,12 @@ R1A 四层 + 能力矩阵 + 双轨｜R2A WIP=3｜R3B 任务进看板、日程只
 
 - **架构分层**：L1 内核（`methods` / `output-spec`，不含渠道名）｜L2 模型（`model.md`：三类对象 + 幂等键）｜L3 适配器（`local-md` / `library-board` / `library` / `feishu-calendar`）｜L4 调度（`_registry.md` 能力矩阵 + 失败成本升序）。
 - **方法论**：新增看板法 + WIP ≤ 3、PDCA 周复盘（A 环节强制落文件）；形成「日—流—周」三尺度。
-- 产出 PRD `03-想法与记录/zys-schedule-planner-PRD-v2.0.md`（V1.1 保持原样未覆写）。
+- 产出 PRD 文档 V2.0（V1.1 保持原样未覆写）。
 
 ### 验证与备份
 
 - `quick_validate.py` 通过；L1 渠道名 grep 0 命中；9 个 references 引用全部存在。
-- v1.0.0 全量备份至 `~/.workbuddy/_recycle/zys-schedule-planner_v1.0.0_20261031/`；被替代的 3 个 spec 备份至 `…_v2_replaced_20261031/`。
+- v1.0.0 全量备份至本地回收目录；被替代的 3 个 spec 另行备份。
 
 ---
 
@@ -36,14 +64,14 @@ R1A 四层 + 能力矩阵 + 双轨｜R2A WIP=3｜R3B 任务进看板、日程只
 - **规范分层**：新增 `references/` 5 文件（output / archive / library / feishu / checklist），`SKILL.md` 14,102 → 10,978 字节（-22%）。
 - **profile 五级解析**（去盘符与用户名），`grep` 验证无硬编码残留。
 - PRD 修订至 V1.1：新增 §0.6.1 闭环表、§9 决策记录、AC-23～AC-29、附录 E。
-- 备份：原 `SKILL.md` → `~/.workbuddy/_recycle/zys-schedule-planner_20261031/SKILL.md.bak`。
+- 备份：原 `SKILL.md` 已留档至本地回收目录。
 
 ---
 
 ## v0.x 及更早 · ～ 2026-10-29
 
 - 技能以**简档**存在（frontmatter 仅 `name` / `description` / `agent_created`），无 `version`，无法打包上架。
-- **2026-10-29**：完成梳理并产出 PRD V1.0（`03-想法与记录/zys-schedule-planner-PRD-v1.0.md`，十章 + 四附录，含 22 条 AC、5 条 E2E、9 项待决策）。
+- **2026-10-29**：完成梳理并产出 PRD V1.0（十章 + 四附录，含 22 条 AC、5 条 E2E、9 项待决策）。
   - 梳理结论：本质＝**排程决策层**（非日历客户端）；三层目标（执行 / 沉淀 / 协同）；八步裁决管线（捕获 → 澄清 → 定性 → 落位 → 缓冲 → 确认 → 分发 → 自检）；约束优先级 L1 用户当次指令 > L2 profile > L3 默认规则。
   - 发现 10 处缺口（G1–G10），关键三条：frontmatter 缺 `version` 等 T2 字段；`profile.md` 为 Windows 绝对路径硬编码（换机即失效）；归档 8 份 vs 日志 2 份（复盘链条断点）。
 
@@ -75,8 +103,8 @@ R1A 四层 + 能力矩阵 + 双轨｜R2A WIP=3｜R3B 任务进看板、日程只
 ## 文档与其他变更（不升版）
 
 
-- **2026-12-05**：frontmatter 补齐 T3 字段（`summary` / `examples_zh` / `examples_en`），草稿经周老师改定后写入；同步 `check_skill --stage publish` 通过。不升版本号。
-- **2026-12-04**：frontmatter 增 `visibility: open`（`license: MIT` 不变）。周老师口径：本技能为**开源许可**，当前仅以私有仓库做内部沉淀测试，**稳定版计划开源分发**。不升版本号。
+- **2026-12-05**：frontmatter 补齐 T3 字段（`summary` / `examples_zh` / `examples_en`），草稿经作者改定后写入；同步 `check_skill --stage publish` 通过。不升版本号。
+- **2026-12-04**：frontmatter 增 `visibility: open`（`license: MIT` 不变）。作者口径：本技能为**开源许可**，当前仅以私有仓库做内部沉淀测试，**稳定版计划开源分发**。不升版本号。
 - **2026-12-04**：补建本 CHANGELOG。
 
 ---

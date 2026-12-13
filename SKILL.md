@@ -1,18 +1,21 @@
 ---
 name: zys-schedule-planner
 slug: zys-schedule-planner
-display_name: 周永三日程规划
-displayName: 周永三日程规划
-display_name_en: ZYS Schedule Planner
-description: 周永三日程规划技能（规划内核 + 可插拔分发的架构）。This skill should be used whenever the user's message mentions scheduling or task planning in any form — 日程/日历/安排/排期/计划/行程/复盘/待办/任务/看板/WIP or phrases like 排入日程/加入日程/新增日程/改日程/调日程/帮我安排/这周怎么排/记一下日程/查日程/这周要做什么/把任务放进看板/标记完成. Also covers the case where the user directly dumps a day's or several days' arrangements as a bare list or note (e.g. 「明天9:00见客户，11:00复盘会，下午写方案」) even with no scheduling keyword at all — such raw schedule feeds are a first-class trigger, handle via the normal planning flow without asking whether to use this skill. Distinguishes events (fixed time slots) from tasks (deadlines + status flow): events go to calendar-type adapters, tasks go to kanban-type adapters. Covers new/modified/rescheduled events, whole-day planning, prioritization, conflicts, habit plans, WIP limits, and PDCA weekly reviews. Contains an intent gate that routes pure Feishu calendar reads/writes to lark-calendar. Outputs go to chat, local markdown archive, 资料库 (mobile doc version), and optionally Feishu calendar — dispatched through a pluggable adapter registry ordered by failure cost.
-description_zh: 周永三日程规划：以科学方法论（四象限／MoSCoW／PDCA／看板法+WIP）做排程与任务规划，再经可插拔适配器分发到飞书日历、资料库（文档版与看板日历页）、本地归档；覆盖新增、改期、删除、查询、复盘与任务流转。
+display_name: 日程秘书
+displayName: 日程秘书
+display_name_en: Schedule Planner
+description: 日程秘书：以科学方法论做排程与任务规划，再经可插拔适配器分发到本地归档、宿主看板/文档与日历渠道。This skill should be used whenever the user's message mentions scheduling or task planning in any form — 日程/日历/安排/排期/计划/行程/复盘/待办/任务/看板/WIP or phrases like 排入日程/加入日程/新增日程/改日程/调日程/帮我安排/这周怎么排/记一下日程/查日程/这周要做什么/把任务放进看板/标记完成. Also covers the case where the user directly dumps a day's or several days' arrangements as a bare list or note (e.g. 「明天9:00见客户，11:00复盘会，下午写方案」) even with no scheduling keyword at all — such raw schedule feeds are a first-class trigger, handle via the normal planning flow without asking whether to use this skill. Distinguishes events (fixed time slots) from tasks (deadlines + status flow) — events go to calendar-type adapters, tasks go to kanban-type adapters. Covers new/modified/rescheduled events, whole-day planning, prioritization, conflicts, habit plans, WIP limits, and PDCA weekly reviews. Outputs go to chat, local markdown archive, host board/document, and optionally calendar channels — dispatched through a pluggable adapter registry ordered by failure cost.
+description_zh: 日程秘书：以科学方法论（四象限／MoSCoW／PDCA／看板法+WIP）做排程与任务规划，再经可插拔适配器分发到本地归档、宿主看板与文档、日历渠道；覆盖新增、改期、删除、查询、复盘与任务流转。
 description_en: A planning core plus pluggable delivery adapters. Applies Eisenhower matrix, MoSCoW, energy-curve slotting, PDCA weekly review and kanban WIP limits, then dispatches events and tasks to calendar-type and kanban-type adapters ordered by failure cost.
 category: productivity
-version: 2.0.0
+version: 2.1.0
 author: 周永三
 license: MIT
-visibility: open            # 开源许可：暂以私有仓库内部沉淀，稳定版计划开源分发
-summary: 周永三日程规划：以四象限／MoSCoW／PDCA／看板 WIP 做排程与任务规划，再分发到飞书日历、资料库与本地归档。
+visibility: open            # 开源许可（MIT）；仓库已转公开
+summary: 日程秘书：以四象限／MoSCoW／PDCA／看板 WIP 做排程与任务规划，再分发到本地归档、宿主看板与文档、日历渠道。
+author_url: https://zhouyongsan.cn
+author_email: izhouyongsan@agent.qq.com
+tags: [日程, 任务规划, 看板, PDCA, WIP, 时间管理]
 examples_zh:
   - 明天9:00见客户，11:00复盘会，下午写方案
   - 这周怎么排
@@ -24,15 +27,15 @@ examples_en:
 agent_created: true
 ---
 
-# 周永三日程规划（ZYS Schedule Planner）
+# 日程秘书（ZYS Schedule Planner）
 
-> 技能版本 **2.0.0** · 展示名：**周永三日程规划**（ZYS Schedule Planner）
+> 技能版本 **2.1.0** · 展示名：**日程秘书**（ZYS Schedule Planner）
 > **架构**：规划内核（与渠道无关）+ 可插拔分发的适配层。
-> **核心不是某个日历的写入器**，而是"用方法论把事排明白"的能力；日历、看板、本地、资料库都只是出口。
+> **核心不是某个日历的写入器**，而是"用方法论把事排明白"的能力；日历、看板、文档、本地都只是出口。
 
 ## 概述
 
-为周老师（保险顾问 / OPC圈深圳站主理人）提供日程与任务规划：以四象限、MoSCoW、精力曲线、时间块、番茄、**看板法 + WIP 限制**、**PDCA 周复盘**为基础，产出可直接执行的时间线与任务流。
+为目标用户提供日程与任务规划：以四象限、MoSCoW、精力曲线、时间块、番茄、**看板法 + WIP 限制**、**PDCA 周复盘**为基础，产出可直接执行的时间线与任务流。
 
 统一产物分三类：**事件（event）**、**任务（task）**、**习惯（habit）**。事件进日历类渠道，任务进状态看板类渠道（详见 `references/model.md`）。
 
@@ -65,10 +68,10 @@ agent_created: true
 1. 用户本轮明确给出的路径；
 2. 环境变量 `ZYS_SCHEDULE_PROFILE`（绝对路径）；
 3. 当前工作区相对路径：`01-日程管理/记忆/profile.md`（迁移后为 `01-工作规划/日程管理/记忆/profile.md`）；
-4. 家目录兜底：`~/Documents/WorkBuddy/NagiHikaru/01-日程管理/记忆/profile.md`（**不得写死用户名或盘符**）；
-5. 全部未命中 → **先询问补齐，不得凭默认假设规划**。
+4. 家目录兜底：`~/Documents/WorkBuddy/<工作区>/01-工作规划/日程管理/记忆/profile.md`（**不得写死用户名或盘符**；尖括号为占位，实际按 3 的两种相对结构探测）；
+5. 全部未命中 → **先询问补齐，不得凭默认假设规划**。模板见 `assets/profile.template.md`。
 
-`profile.md` 所在目录同时承载 `待补归档.md`，两者随 profile 一起迁移。
+`profile.md` 所在目录同时承载 `待补归档.md` 与 `widget-config.json`，三者随 profile 一起迁移。
 
 ### 2）渠道启用状态
 
@@ -89,9 +92,9 @@ agent_created: true
 
 **阶段二 · 分发执行（仅确认后）**
 
-1. 顺序：`local-md` → `library-board` → `library` → `feishu-calendar`（失败成本升序）；
+1. 顺序：**兜底层** `local-md` → **宿主看板层**（当前宿主对应的 board）→ **宿主文档层** `workbuddy-md` → **通道层**（`feishu-calendar` / `feishu-task`，按启用与对象类型）；层间串行、层内按失败成本升序；
 2. 按对象类型过滤渠道（event 不进看板，task 不进日历事件）；
-3. 每步完成即报进度（`本地✓ → 资料库✓ → 看板✓ → 飞书✓`），不攒到最后；
+3. 每步完成即报进度（`本地✓ → 看板✓ → 文档✓ → 日历✓`），不攒到最后；
 4. 单渠道失败不整链重来；`local-md` 失败属严重故障须先解决；
 5. 收尾：结果汇总 + **五项自检**（`references/checklist.md`）。
 
@@ -141,33 +144,45 @@ agent_created: true
 | 文件 | 层 | 内容 | 何时读 |
 | --- | --- | --- | --- |
 | `references/methods.md` | L1 | 三时间尺度、五种基础方法、看板+WIP、PDCA、裁决管线 | 每次规划前 |
-| `references/output-spec.md` | L1 | 双轨输出格式、生活时间、缓冲、红线、负载与 WIP 上限 | 生成输出前 |
+| `references/output-spec.md` | L1 | 双轨输出格式、缓冲、红线、负载与 WIP 上限 | 生成输出前 |
 | `references/model.md` | L2 | 三类对象、字段定义、幂等键、状态机、双轨分流 | 判定对象类型时 |
-| `references/adapters/_registry.md` | L4 | 能力矩阵、分发顺序、失败链、幂等、接入新渠道步骤 | 分发前 |
+| `references/adapters/_registry.md` | L4 | 分层矩阵、分发顺序、失败链、幂等、接入新渠道步骤 | 分发前 |
 | `references/adapters/local-md.md` | L3 | 本地归档结构、命名拆分、日志判据 | 写本地时 |
-| `references/adapters/library-board.md` | L3 | 任务状态流 + 日历视图（表已建，含字段 ID 与写入格式） | 写任务/习惯时 |
-| `references/adapters/library.md` | L3 | 四步链、降级、待补清单 | 写移动版时 |
-| `references/adapters/feishu-calendar.md` | L3 | 八条写入规范、授权自愈、回读 | 写飞书时 |
-| `references/checklist.md` | L4 | 五项自检、十一条红线、一致性判定、快速通道、复盘自检 | 收尾时 |
+| `references/adapters/workbuddy-board.md` | L3 | 看板主渠道：首次配置、字段、读写命令、WIP 联动 | 写任务/习惯时 |
+| `references/adapters/workbuddy-board-page.md` | L3 | 看板/日历页实现参考（时间轴、定位算法、ES5 约束） | 改页面时 |
+| `references/adapters/workbuddy-md.md` | L3 | Markdown 文档版：四步链、降级、待补清单 | 写移动阅读版时 |
+| `references/adapters/feishu-calendar.md` | L3 | 八条写入规范、授权自愈、回读 | 写飞书日历时 |
+| `references/adapters/feishu-task.md` | L3 | 飞书任务骨架（**未启用·待实测**） | 不读，除非做实测 |
+| `references/adapters/wecom-calendar.md` | L3 | 企业微信日历骨架（**未启用·待实测**） | 同上 |
+| `references/adapters/dingtalk-calendar.md` | L3 | 钉钉日历骨架（**未启用·待实测**） | 同上 |
+| `references/adapters/doubao-board.md` | L3 | 豆包工作看板骨架（**未启用·待实测**） | 同上 |
+| `references/adapters/qwen-board.md` | L3 | 千问办公看板骨架（**未启用·待实测**） | 同上 |
+| `references/checklist.md` | L4 | 五项自检、红线、一致性判定、快速通道、复盘自检 | 收尾时 |
+
+**模板与脚本**：`assets/profile.template.md`（profile 模板）、`assets/schedule_board.html`（看板页源）、`scripts/board_config.py`（看板配置读写）、`scripts/gen_feishu_payload.py`（飞书时间换算）。
 
 ## 已知限制（不得假装具备）
 
-1. **`library-board` 已具备完整视图**——数据表「日程任务库」+ 数据页「日程工作台」（看板/日历双视图）均已建成并绑定；页面的真实渲染与交互依赖资料库 iframe 运行时，**尚未在真实访问端逐一验证**，异常请反馈。
-2. **资料库容量与限流**——单表 10,000 行 / 50 列；页 SDK 20 QPS、表 30 QPS；批量写单次 1–100 条，需分批。
-3. **看板/日历需自绘**——非平台原生视图组件，交互体验取决于页面实现；移动端拖拽待实测。
-4. **页面发布需 admin 权限**。
-5. **`flowix-kanban` 已于 2026-10-31 移除**——原因：视图 filter 语法不明、`create` 无法指定文件名、MCP 写通道不可用、CLI 无 collection 写。文件留存于 `~/.workbuddy/_recycle/zys-schedule-planner_v2_replaced_20261031/`，Flowix 修复后可参考重建。
+1. **`workbuddy-board` 需首次配置**——数据表与数据页须先用 `workbuddy-html` 技能建成，再用 `scripts/board_config.py` 写入资源 ID；未配置时该渠道不可用（不是失败，是未就绪）。
+2. **五个通道/看板仅骨架**——`feishu-task`、`wecom-calendar`、`dingtalk-calendar`、`doubao-board`、`qwen-board` 均标注「未启用（待实测）」，**一律不得调用**；调用即违反红线。
+3. **library 接口版本敏感**——`workbuddy-board` 与 `workbuddy-md` 依据 library `5.13.x` 的 `database/` 与 `doc/` 模块路径；library 若再次重构脚本布局，命令将失效，须按新版 `entry.md` 重写。
+4. **资料库容量与限流**——单表 10,000 行 / 50 列；页 SDK 20 QPS、表 30 QPS；批量写单次 1–100 条，需分批。
+5. **看板/日历需自绘**——非平台原生视图组件，交互体验取决于页面实现；移动端拖拽未实现（按 P3-B 用按钮）。
+6. **页面发布需 admin 权限**。
 
 ## 版本范围
 
-- **v2.0.0（当前）**
-  - 四层架构（L1 内核 / L2 模型 / L3 适配器 / L4 调度）；
-  - 三类对象 event/task/habit + 幂等键；
-  - 适配器：`local-md`、`library-board`（数据表 + 看板/日历页）、`library`、`feishu-calendar`；
-  - 方法论：四象限 / MoSCoW / 精力曲线 / 时间块 / 番茄 / GTD + **看板法 + WIP ≤3** + **PDCA 周复盘**；
-  - 能力矩阵驱动 + 失败成本升序分发 + 失败链隔离。
-- v2.1（规划）：习惯卡片增强、看板卡片内联编辑、日历周视图。
-- v3（预留）：系统日历适配器（iOS/Android）、清单类工具适配器、早间自动排程推送、CRM 联动。
+- **v2.1.0（当前）**
+  - 更名：中文名「日程秘书」（ID / slug / 仓库名不变）；
+  - **宿主 × 通道 二维注册表**：兜底层 / 通道层 / 宿主文档层 / 宿主看板层；
+  - 适配器改名：`library-board` → `workbuddy-board`、`library` → `workbuddy-md`；
+  - **全量脱敏 + 配置化**：资源 ID 移入 `widget-config.json`，经 `scripts/board_config.py` 读写；
+  - **接口对齐 library 5.13.x**：`db_query` / `db_create` / `db_edit` / `db_delete`、`doc/scripts/document.py`；
+  - 新增 `assets/`（profile 模板 + 看板页源）、`scripts/`（配置 / 时间换算 / 版本检查）、`edition.json`；
+  - 5 个新渠道/看板骨架（未启用·待实测）。
+- v2.0.0（2026-10-31）：四层架构、event/task/habit 三类对象、能力矩阵与失败链。
+- v2.2（规划）：五个骨架转实测、宿主自动探测。
+- v3（预留）：系统日历适配器（iOS/Android）、清单类工具适配器、早间自动排程推送。
 
 ---
 
@@ -175,7 +190,8 @@ agent_created: true
 
 > 每次改版本在此**新增一条**（新的在上）；与根目录 `CHANGELOG.md` 顶版保持同步。
 
-- **2.0.0**（2026-10-31）：**架构分层**：L1 内核（`methods` / `output-spec`，不含渠道名）｜L2 模型（`model.md`：三类对象 + 幂等键）｜L3 适配器（`local-md` / `library-board` / `libr
+- **2.1.0**（2026-12-13）：**更名 + 脱敏 + 配置化 + 接口对齐**。中文名改「日程秘书」（ID / slug / 仓库名不变）；`library-board` → `workbuddy-board`、`library` → `workbuddy-md`；注册表升「宿主 × 通道」二维四层；资源 ID 全部移入 `widget-config.json`；命令按 library 5.13.x 重写；新增 `assets/`、`scripts/`、`edition.json` 与 5 个未启用骨架。
+- **2.0.0**（2026-10-31）：**架构分层**——L1 内核（`methods` / `output-spec`，不含渠道名）｜L2 模型（`model.md`：三类对象 + 幂等键）｜L3 适配器（`local-md` / `library-board` / `library` / `feishu-calendar`）｜L4 调度（`_registry.md` 能力矩阵 + 失败成本升序）。
 - **1.0.0**（2026-10-31）：frontmatter 补齐 T2/T3 字段，`version: 1.0.0`，`quick_validate.py` 通过。
 
 > 完整迭代说明见 `CHANGELOG.md`。
