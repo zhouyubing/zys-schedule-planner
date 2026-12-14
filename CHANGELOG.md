@@ -35,6 +35,14 @@
 - 覆盖保护实测：重复 init 保 `profile.md` 手改内容；`--set-work-hours` 按预期重写。
 - `check_skill --stage publish` 通过；四项预设路径字符串（作者业务目录名 ×2、平台私有路径、旧环境变量名）grep 归零。
 
+### 发布后修正 · 2026-12-14（.gitignore 补齐运行时目录）
+
+- **缺陷**（工坊审计发现）：仓库 `.gitignore` 只忽略了配置文件（`user-config.json` / `config.json` / `widget-config.json`），**漏了 `归档/`、`日志/`、`记忆/`、`备份/` 四个运行时目录**——结果配置文件不入库，**用户真实日程与个人信息却可能被 `git add` 收录**。`edition.json` 的 `runtime` 虽已排除（构建时不打包），但不构成对仓库本身防线。
+- **修复**：`.gitignore` 补四行目录规则，并注明「与 edition.json 的 runtime 名单保持一致，二者互为防线」。
+- **实测**：`git check-ignore -v` 逐条命中（归档/日志/记忆/备份/config.json/user-config.json 全部指向具体行号）；`git add 归档/` 被正确拒绝（`The following paths are ignored…`）。
+- **泄漏核查**：`git ls-files` 无四目录记录、仓库工作目录无残留——**历史上从未被同步进仓库**，无需清理历史。
+- **未升版本号**：`.gitignore` 不进任何构建产物（构建锁 26 条目不含它），分发包内容无变化，故不作为版本变更。
+
 ---
 
 ## v2.1.0 · 2026-12-13

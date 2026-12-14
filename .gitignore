@@ -1,12 +1,19 @@
 # 运行产物与缓存
 __pycache__/
-node_modules/
 *.pyc
+node_modules/
 
-# 用户配置与运行时数据（含本机路径与私有资源标识，绝不可入库）
+# 用户配置与指针（含本机绝对路径与私有资源标识，绝不可入库）
 user-config.json
 config.json
 widget-config.json
+
+# 用户日程数据（运行时产物：真实日程、客户信息、个人偏好，绝不可入库）
+# 与 edition.json 的 runtime 名单保持一致，二者互为防线
+归档/
+日志/
+记忆/
+备份/
 
 # 系统杂项
 Thumbs.db
