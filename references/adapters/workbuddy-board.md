@@ -11,9 +11,9 @@
 | --- | --- | --- |
 | **`workbuddy-html` 技能** | 建「数据表 + 数据页」——平台现行口径：绑表页由该技能承载 | 无法建表建页，本适配器不可用 |
 | **library 技能 `5.13.x`** 的 `database/` 模块 | 表内记录的查询、新增、更新、删除 | 读写命令全部失效 |
-| 本地配置文件 `widget-config.json` | 存放数据表 ID 等资源标识 | 命令无法定位目标表 |
+| 本地配置 `<日程根>/config.json` | 存放数据表 ID 等资源标识（`channels.workbuddy-board.keys.*`） | 命令无法定位目标表 |
 
-> **适配器自身不含硬编码资源标识。** 所有 ID 一律经 `scripts/board_config.py` 读写，配置文件位于 profile 同目录，不入版本库。
+> **适配器自身不含硬编码资源标识。** 所有 ID 一律经 `scripts/board_config.py` 读写，落在 `<日程根>/config.json`，不入版本库。
 
 ## 二、配置（两条路径，二选一）
 
@@ -96,12 +96,13 @@ python3 "$LIB/database/db_query.py" --target "$DB" --ask records --limit 3
 ### 第 3 步 · 写入本地配置
 
 ```bash
-python scripts/board_config.py init          # 交互式逐项录入
-# 或逐条写入
 python scripts/board_config.py set database_id <数据表ID>
 python scripts/board_config.py set page_node_block_id <数据页块ID>
 python scripts/board_config.py list          # 核对是否全部已填
 ```
+
+> 配置写入 `<日程根>/config.json` 的 `channels.workbuddy-board.keys.*`。日程根若尚未指定，先跑
+> `python scripts/onboard.py --init-home "<文件夹>"`。
 
 **首次打开页面**：访问 `<页面链接>?db=<数据表ID>`，页面会记住该值（存 `localStorage`），之后直接打开即可。
 
@@ -245,7 +246,7 @@ python3 "$LIB/database/db_query.py" --target "$DB" --ask records \
 
 | 情形 | 处理 |
 | --- | --- |
-| 配置缺键（`board_config get` 退出码 2） | 提示运行 `board_config.py init`，结束本轮；**不得猜 ID** |
+| 配置缺键（`board_config get` 退出码 2） | 按提示补写该项，或重跑 `onboard.py --set-channel-key`；结束本轮，**不得猜 ID** |
 | 写记录失败 | 声明 + 登记 `待补归档.md`；本地与文档版成果保留 |
 | 返回成功但回读无记录 | 按失败处理，重写一次；再失败即上报 |
 | 字段名/选项不匹配 | 先 `--ask schema` 核对最新结构，不得盲目重试 |

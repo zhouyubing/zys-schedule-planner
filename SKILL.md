@@ -8,7 +8,7 @@ description: 日程秘书：以科学方法论做排程与任务规划，再经�
 description_zh: 日程秘书：以科学方法论（四象限／MoSCoW／PDCA／看板法+WIP）做排程与任务规划，再经可插拔适配器分发到本地归档、宿主看板与文档、日历渠道；覆盖新增、改期、删除、查询、复盘与任务流转。
 description_en: A planning core plus pluggable delivery adapters. Applies Eisenhower matrix, MoSCoW, energy-curve slotting, PDCA weekly review and kanban WIP limits, then dispatches events and tasks to calendar-type and kanban-type adapters ordered by failure cost.
 category: productivity
-version: 2.1.0
+version: 2.2.0
 author: 周永三
 license: MIT
 visibility: open            # 开源许可（MIT）；仓库已转公开
@@ -61,23 +61,138 @@ agent_created: true
 | 规划 + 写入渠道 | **本技能** | 出事件卡 → 确认 → 按注册表顺序分发 |
 | 闲聊中顺带提到"日程"（转述他人、无操作诉求） | 不执行 | 简短回应 |
 
-## 上下文加载（两项，缺一不可）
+## 第 0 步 · 首次配置（未配置时**先做这个，别做别的**）
 
-### 1）profile 解析（五级，不写死路径）
+### 判定是否已配置
 
-1. 用户本轮明确给出的路径；
-2. 环境变量 `ZYS_SCHEDULE_PROFILE`（绝对路径）；
-3. 当前工作区相对路径：`01-日程管理/记忆/profile.md`（迁移后为 `01-工作规划/日程管理/记忆/profile.md`）；
-4. 家目录兜底：`~/Documents/WorkBuddy/<工作区>/01-工作规划/日程管理/记忆/profile.md`（**不得写死用户名或盘符**；尖括号为占位，实际按 3 的两种相对结构探测）；
-5. 全部未命中 → **先询问补齐，不得凭默认假设规划**。模板见 `assets/profile.template.md`。
+先看是否已配置，**不要猜任何目录**：
 
-`profile.md` 所在目录同时承载 `待补归档.md` 与 `widget-config.json`，三者随 profile 一起迁移。
+```bash
+python scripts/onboard.py --status
+```
+
+- 输出「✅ 已配置」→ 跳到「上下文加载」；
+- 输出「⚠️ 未配置 / 尚未指定日程目录」→ **进入下面的向导**。
+
+> **禁止**：不要去扫 `~/Documents`、当前工作区或任何预设目录找 `profile.md`。本技能**不知道**用户数据在哪，直到用户告诉它。
+
+### 触发时机
+
+| 场景 | 处理 |
+| --- | --- |
+| 用户问「这个技能怎么用 / 怎么配置」 | 直接进向导 |
+| 用户第一次投喂日程 | **先做向导**，配完再排程（不要边问边排） |
+| 用户说「改配置」 | 重走向导（已答项带入当前值） |
+
+### 交互方式（按宿主能力三级降级）
+
+| 级 | 条件 | 做法 |
+| --- | --- | --- |
+| **L1** | 宿主有交互卡片（如 WorkBuddy 的选择卡片工具） | 用卡片：单选/多选按钮 |
+| **L2** | 无卡片能力 | **编号选项文本**，允许用户回「1、3」或一句话 |
+| **L3** | 用户跳过、只想赶紧开始 | **只强制问第 1 步**，其余取默认；首次输出顶部标注「⚠️ 使用默认配置，说『改配置』可调整」 |
+
+### 向导四步
+
+**第 0 步 · 识别宿主（不问，自动判）**
+
+从运行环境判断当前 Agent 宿主，写入 `host`：
+
+| 宿主 | 值 |
+| --- | --- |
+| WorkBuddy | `workbuddy` |
+| 豆包工作 | `doubao` |
+| 千问办公 | `qwen` |
+| 判断不出 | `unknown`（此时问一句「你现在用的是哪个产品？」） |
+
+**第 1 步 · 日程存哪儿（必答，无默认）**
+
+> 「日程秘书会把你的每天安排存成普通的 Markdown 文件，放在你电脑的一个文件夹里，随时能打开看、也能自己改。
+> 请给一个文件夹位置。建议新建一个，比如桌面的「我的日程」。
+> 直接回我路径就行，例如 `D:\我的日程`。」
+
+收到路径后立即执行（**这是唯一允许在确认前写盘的动作**——它只是建目录）：
+
+```bash
+python scripts/onboard.py --set-host <识别到的宿主>
+python scripts/onboard.py --init-home "<用户给的路径>"
+```
+
+脚本会自动建 `归档 / 日志 / 记忆 / 备份`，写 `config.json`、指针 `user-config.json`、`记忆/profile.md`。
+若报「不可写 / 无法创建」→ 把原因原样转告用户，请其换位置，**不要自行换路径**。
+
+**第 2 步 · 要不要同步到别处（多选，可全不选）**
+
+> 「日程存好之后，要不要再同步一份到别的地方？可以多选，也可以都不选——不选就只存本地。」
+
+| 选项 | 文案 | 处理 |
+| --- | --- | --- |
+| A | 保存到 **{{当前宿主}}工作台**，手机也能看、能勾完成 | 仅当宿主为 WorkBuddy/豆包/千问时出现；开启后**建表动作单独确认** |
+| B | 同步到**飞书日历**（唯一能提前弹提醒的） | 需飞书连接器；未装则告知「需先安装飞书连接器」，记 `disabled` |
+| C | 同步到**企业微信日历** | 同上；且当前为未实测骨架，须如实说明「暂不可用」 |
+| D | 同步到**钉钉日历** | 同上 |
+| E | 都不要，只存本地 | — |
+
+执行：
+
+```bash
+python scripts/onboard.py --enable-channel <渠道名>
+```
+
+- 选 A 且用户同意现在建 → 走 `workbuddy-html` 建表建页，回执后用 `--set-channel-key` 写入资源 ID；
+- 选 A 但用户说以后再说 → 保持 `enabled` 但 `status=pending`，首次排程时再提示；
+- 选 C/D → 脚本会提示「仅为设计骨架，不会被调用」，**如实转告，不要承诺可用**。
+
+**第 3 步 · 作息习惯（给默认值，可跳）**
+
+> 「最后问几句作息，排日程时会避开你的休息时间。不想答直接说『用默认』。」
+
+| 问 | 默认 |
+| --- | --- |
+| 几点起床 | 08:00 |
+| 三餐时间 | 08:00 / 12:00 / 18:30 |
+| 中午午休吗 | 不午休 |
+| 晚上几点必须收尾 | 23:30 |
+| 哪个时段最专注 | 下午到晚上（`afternoon_evening`） |
+
+```bash
+python scripts/onboard.py --set-work-hours '{"wake":"07:30","nap":true,"cutoff":"23:00","focus":"morning"}'
+```
+
+**第 4 步 · 收尾**
+
+输出一张配置摘要（`--status` 的输出可直接用），并说一句：
+
+> 「配置好了。以后直接说『明天9点见客户』这类话就行。想改设置随时说『改配置』。」
+
+### 向导纪律
+
+1. **不要一次抛五个问题**——按步来，每步等回答；
+2. **不要用专业术语**——说「文件夹」不说 `local_root`，说「同步到别处」不说 `adapter`；
+3. **不要假装已配置**——`--status` 没绿就不能进入排程；
+4. **用户中途说「先这样」**——保存已答部分，缺失取默认，明确告知哪些是默认值。
+
+## 上下文加载（配置已就绪后）
+
+### 1）读配置（单一来源，不再分级猜路径）
+
+```bash
+python scripts/onboard.py --status --json     # 机器可读：home / host / channels / work_hours
+```
+
+- 日程根目录解析顺序**只有三步**：环境变量 `ZYS_SCHEDULE_HOME` → 技能目录 `user-config.json` 的 `home` → 报错引导。
+- 全部配置在 `<home>/config.json`；人读偏好在 `<home>/记忆/profile.md`（用户可手改）。
+- **`local-md` 的归档根 = `config.json` 的 `home`**，其下有 `归档/`、`日志/`、`记忆/`、`备份/`。
 
 ### 2）渠道启用状态
 
-读 `references/adapters/_registry.md` §七。`local-md` 必开不可关；其余按用户启用情况调用，未启用不得调用。
+读 `config.json` 的 `channels`：
 
-**约束优先级**：**L1 用户当次指令 > L2 profile > L3 技能默认规则**；被覆盖时须在输出中提示差异。
+- `local-md` 恒为开启，不可关；
+- 其余按 `channels.<name>.enabled` 判断；`status=unavailable`（未实测骨架）**一律不得调用**；
+- 未启用 ≠ 失败：只需一句话说明「该渠道未开启」，不登记待补。
+
+**约束优先级**：**L1 用户当次指令 > L2 `config.json` / `profile.md` > L3 技能默认规则**；被覆盖时须在输出中提示差异。
 
 ## 执行模式：两阶段确认制
 
@@ -85,7 +200,7 @@ agent_created: true
 
 **阶段一 · 理解与确认（零 IO）**
 
-1. 读 profile → 完成裁决；
+1. 读 `config.json`（home / host / channels / work_hours）与 `记忆/profile.md` → 完成裁决；
 2. 输出**理解陈述** + **统一事件卡**，字段九项：标题、**对象类型（event/task/habit）**、起止或截止、地点、描述要点、提醒档位、是否含视频会议（默认免）、**目标渠道**、**幂等键**；
 3. 渠道无原生提醒能力时，卡内须注明「该渠道无原生提醒」；
 4. **暂停**，问「确认执行，还是需要调整？」——要调整则回到第 2 步重出卡。
@@ -159,7 +274,7 @@ agent_created: true
 | `references/adapters/qwen-board.md` | L3 | 千问办公看板骨架（**未启用·待实测**） | 同上 |
 | `references/checklist.md` | L4 | 五项自检、红线、一致性判定、快速通道、复盘自检 | 收尾时 |
 
-**模板与脚本**：`assets/profile.template.md`（profile 模板）、`assets/schedule_board.html`（看板页源）、`scripts/board_config.py`（看板配置读写）、`scripts/gen_feishu_payload.py`（飞书时间换算）。
+**模板与脚本**：`scripts/onboard.py`（**首次配置向导**：建目录/写配置/改作息/查状态）、`scripts/board_config.py`（看板资源 ID 读写）、`scripts/gen_feishu_payload.py`（飞书时间换算）、`assets/schedule_board.html`（看板页源）、`assets/profile.template.md`（偏好项参考，正常无需手改）。
 
 ## 已知限制（不得假装具备）
 
@@ -172,17 +287,15 @@ agent_created: true
 
 ## 版本范围
 
-- **v2.1.0（当前）**
-  - 更名：中文名「日程秘书」（ID / slug / 仓库名不变）；
-  - **宿主 × 通道 二维注册表**：兜底层 / 通道层 / 宿主文档层 / 宿主看板层；
-  - 适配器改名：`library-board` → `workbuddy-board`、`library` → `workbuddy-md`；
-  - **全量脱敏 + 配置化**：资源 ID 移入 `widget-config.json`，经 `scripts/board_config.py` 读写；
-  - **接口对齐 library 5.13.x**：`db_query` / `db_create` / `db_edit` / `db_delete`、`doc/scripts/document.py`；
-  - 新增 `assets/`（profile 模板 + 看板页源）、`scripts/`（配置 / 时间换算 / 版本检查）、`edition.json`；
-  - 5 个新渠道/看板骨架（未启用·待实测）。
+- **v2.2.0（当前）**
+  - **零预设**：删除全部预设目录猜测（不再扫当前工作区、家目录或任何作者结构）；发布版不含任何作者路径。
+  - **首次配置向导**：未配置时先向导后排程——① 存哪儿（必答）② 同步到哪些渠道（可全不选）③ 作息（可跳）；新增 `scripts/onboard.py`。
+  - **配置单一来源**：`<日程根>/config.json`（home / host / channels / work_hours）+ 技能目录 `user-config.json` 指针；环境变量由旧名更至 `ZYS_SCHEDULE_HOME`（语义从「指向偏好文件」改为「指向日程根目录」）。
+  - **卡片三级降级**：宿主卡片 → 编号选项 → 仅问第 1 步并标注默认配置。
+  - 适配器渠道判据改读 `config.json` 的 `channels`。
+- v2.1.0（2026-12-13）：更名「日程秘书」；宿主 × 通道 二维四层；`workbuddy-board` / `workbuddy-md` 改名；脱敏 + 配置化 + 接口对齐 library 5.13.x；5 个骨架。
 - v2.0.0（2026-10-31）：四层架构、event/task/habit 三类对象、能力矩阵与失败链。
-- v2.2（规划）：五个骨架转实测、宿主自动探测。
-- v3（预留）：系统日历适配器（iOS/Android）、清单类工具适配器、早间自动排程推送。
+- v2.3（规划）：五个骨架转实测、宿主自动探测。
 
 ---
 
@@ -190,7 +303,8 @@ agent_created: true
 
 > 每次改版本在此**新增一条**（新的在上）；与根目录 `CHANGELOG.md` 顶版保持同步。
 
-- **2.1.0**（2026-12-13）：**更名 + 脱敏 + 配置化 + 接口对齐**。中文名改「日程秘书」（ID / slug / 仓库名不变）；`library-board` → `workbuddy-board`、`library` → `workbuddy-md`；注册表升「宿主 × 通道」二维四层；资源 ID 全部移入 `widget-config.json`；命令按 library 5.13.x 重写；新增 `assets/`、`scripts/`、`edition.json` 与 5 个未启用骨架。
+- **2.2.0**（2026-12-14）：**零预设 + 首次配置向导**。删除 profile 五级解析（不再扫当前工作区/家目录/作者目录结构）；新增 `scripts/onboard.py` 与「第 0 步 · 首次配置」四步向导；配置改单一来源 `<日程根>/config.json` + 指针 `user-config.json`；环境变量改为 `ZYS_SCHEDULE_HOME`（旧名已弃用）；卡片能力三级降级；渠道判据改读 `channels`。
+- **2.1.0**（2026-12-13）：**更名 + 脱敏 + 配置化 + 接口对齐**。中文名改「日程秘书」（ID / slug / 仓库名不变）；`library-board` → `workbuddy-board`、`library` → `workbuddy-md`；注册表升「宿主 × 通道」二维四层；资源 ID 全部移入配置；命令按 library 5.13.x 重写；新增 `assets/`、`scripts/`、`edition.json` 与 5 个未启用骨架。
 - **2.0.0**（2026-10-31）：**架构分层**——L1 内核（`methods` / `output-spec`，不含渠道名）｜L2 模型（`model.md`：三类对象 + 幂等键）｜L3 适配器（`local-md` / `library-board` / `library` / `feishu-calendar`）｜L4 调度（`_registry.md` 能力矩阵 + 失败成本升序）。
 - **1.0.0**（2026-10-31）：frontmatter 补齐 T2/T3 字段，`version: 1.0.0`，`quick_validate.py` 通过。
 

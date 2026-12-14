@@ -6,6 +6,37 @@
 
 ---
 
+## v2.2.0 · 2026-12-14
+
+**性质**：minor——**配置模型重构**：删除全部预设路径猜测，改为「零预设 + 首次配置向导」。对象模型（event/task/habit、幂等键规则）未变更。
+
+### 背景
+
+豆包工作 Agent 全新安装后反馈：技能会**自动去扫一个预设的本地目录**（作者的工作区结构），而该目录在陌生用户机器上并不存在。
+定性为**设计取向错误**——技能在「猜路径」而非「问用户」。风险不止于「找不到」：若陌生用户碰巧存在同名目录，技能会**静默读写他人目录**。
+
+### 变更
+
+- **零预设**：删除 profile 五级解析（第 2/3/4 级）、`board_config.py` 的 `markers` 表与家目录 glob 探测。**发布版不含任何作者业务目录名、工作区命名或平台私有路径。**
+- **首次配置向导**（新增 `scripts/onboard.py`）：未配置时先向导后排程——① 存哪儿（必答，无默认）② 同步到哪些渠道（可全不选）③ 作息（可跳）④ 摘要确认。
+- **配置单一来源**：`<日程根>/config.json`（`home` / `host` / `channels` / `work_hours`）+ 技能目录 `user-config.json` 指针（仅存 `home`）。
+- **环境变量更名**：旧名 `…_PROFILE`（指向偏好文件）→ 新名 `ZYS_SCHEDULE_HOME`（指向日程根目录）。
+- **卡片三级降级**：宿主交互卡片 → 编号选项文本 → 仅问第 1 步并在输出标注「使用默认配置」。
+- **渠道判据**：适配器启用状态改读 `config.json` 的 `channels.<name>.enabled`；`status=unavailable` 的未实测骨架一律不得调用。
+- **覆盖保护**：`--init-home` 重复执行不覆盖已有 `记忆/profile.md`（避免冲掉用户手改内容）；`--set-work-hours` 才强制重写。
+- **`board_config.py` 重写**：不再写技能目录，改为薄封装复用 `onboard.py` 的解析逻辑；移除 `init` 子命令（改由 `onboard.py --init-home` 承担）。
+- **`edition.json`**：`runtime` 增 `user-config.json` 与 `config.json`（含本机路径与私有 ID，绝不可入库）。
+- **README**：安装/使用节改为「直接说话，技能带你做四步配置」，删除手改文件与作者目录结构说明。
+
+### 验证
+
+- 未配置态：`onboard.py --status` / `board_config.py list` 均给出引导、**不扫任何目录**。
+- 临时目录实测：init 建四目录 + 写三文件；set-host / enable-channel / set-work-hours / status 全部通过；未实测渠道 enable 时正确警告 `unavailable`。
+- 覆盖保护实测：重复 init 保 `profile.md` 手改内容；`--set-work-hours` 按预期重写。
+- `check_skill --stage publish` 通过；四项预设路径字符串（作者业务目录名 ×2、平台私有路径、旧环境变量名）grep 归零。
+
+---
+
 ## v2.1.0 · 2026-12-13
 
 **性质**：minor——更名 + 脱敏 + 配置化 + 接口对齐 + 架构升维。**对象模型（event/task/habit、幂等键规则）未变更**。

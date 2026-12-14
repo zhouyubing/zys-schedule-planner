@@ -3,6 +3,8 @@
   "_comment": "渠道档位与运行时数据声明。放在技能根目录，文件名固定 edition.json。任一段可省略；无此文件时构建行为与旧版一致。",
   "_edition_naming": "档位名规范：<平台缩写>store 或平台名本身。已用：wbstore=WorkBuddy 开放平台、skillhub=腾讯 SkillHub。预留：imastore（ima 市场）、doubaostore（豆包）、qwenstore（千问）。",
   "runtime": [
+    "user-config.json",
+    "config.json",
     "widget-config.json",
     "归档",
     "日志",
@@ -12,7 +14,7 @@
     "*.bak",
     "__pycache__"
   ],
-  "_runtime_note": "运行时数据：技能在本地使用中产生的文件与目录。列在此处的路径【不进任何渠道包】，也不会被同步进 GitHub 版。注意 widget-config.json 含用户私有资源标识（数据表 ID 等），绝不可入库。",
+  "_runtime_note": "运行时数据：技能使用中产生的文件与目录，【不进任何渠道包】，也不同步进 GitHub 版。其中 user-config.json 是用户日程目录的指针、config.json 含用户资源标识——二者均含本机路径与私有 ID，绝不可入库。",
   "editions": {
     "wbstore": {
       "_comment": "WorkBuddy 开放平台档位。三种操作按 exclude → rename → override 顺序执行。",

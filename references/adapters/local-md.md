@@ -6,14 +6,16 @@
 
 ## 一、目录结构
 
-根目录按 profile 解析结果定位（与 `profile.md` 同一棵目录树）：
+根目录 = `<日程根>/config.json` 的 `home` 字段（首次配置时由用户指定，技能不猜测）：
 
 | 目录 | 内容 | 命名 |
 | --- | --- | --- |
 | `归档/` | 日程与任务定稿 | `日程_YYYY-MM-DD.md` |
 | `日志/` | 决策过程记录 | `日志_YYYY-MM-DD_HHMM.md`；周复盘 `周回顾_YYYY-Www.md` |
-| `记忆/` | `profile.md`、`待补归档.md`、`widget-config.json` | — |
+| `记忆/` | `profile.md`、`待补归档.md` | — |
 | `备份/` | 预留 | — |
+
+`config.json` 位于根目录，存 `home` / `host` / `channels` / `work_hours`。
 
 ## 二、命名与拆分规则
 

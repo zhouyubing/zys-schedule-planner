@@ -3,7 +3,13 @@ __pycache__/
 node_modules/
 *.pyc
 
+# 用户配置与运行时数据（含本机路径与私有资源标识，绝不可入库）
+user-config.json
+config.json
+widget-config.json
+
 # 系统杂项
 Thumbs.db
 .DS_Store
 *.log
+*.bak
