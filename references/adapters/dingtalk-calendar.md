@@ -1,52 +1,83 @@
 # 适配器 · dingtalk-calendar（钉钉日历）
 
-> **状态：未启用（待实测）** —— 本文件是施工图，**不是可运行实现**。不得调用。
+> **状态：启用（2026-12-16 实测通过）**
+> 能力：`write` ✓｜`reminder` ✓｜`tags` ✗｜`status` ✗｜`calendar_view` ✓｜`read_back` ✓
 > 层：`通道层`。适用对象：`event`。
 
-## 一、能力声明（预期）
+## 一、能力声明（实测）
 
-| 能力 | 预期 | 说明 |
+| 能力 | 结果 | 说明 |
 | --- | --- | --- |
-| `write` | 预计 ✓ | 创建日程 |
-| `reminder` | 预计 ✓ | 日程提醒（**待实测确认**） |
-| `tags` | 预计 ✗ | — |
-| `status` | 预计 ✗ | — |
-| `calendar_view` | 预计 ✓ | — |
-| `read_back` | 预计 ✓ | 按日程 ID 回读 |
+| `write` 可写 | ✓ | `dws calendar +create` |
+| `reminder` 原生提醒 | ✓ | 默认提前 15 分钟（`[{method:"dingtalk",minutes:15}]`） |
+| `tags` 标签 | ✗ | 日程无标签 |
+| `status` 状态 | ✗ | 日程仅 `status:"confirmed"` / 可取消 |
+| `calendar_view` 日历视图 | ✓ | — |
+| `read_back` 回读 | ✓ | `+get` / `+agenda` |
 
-## 二、依赖前置
+## 二、依赖与授权
 
-1. 钉钉连接器已安装（当前本机**未安装**，`connector-status` 无 dingtalk 条目）；
-2. 企业内部应用需申请「日历」相关权限点；
-3. 需 `appKey` / `appSecret`（**凭据不得写入技能或记忆文件**，应由连接器托管）。
+- 钉钉连接器已连接；使用 `dws` 命令（`dws profile list` 确认当前账号）
+- 写操作在非交互环境**必须带 `--yes`**（否则报 `confirmation_required`）
 
-## 三、字段映射草案（**待实测确认**）
+## 三、字段映射（实测）
 
-| 统一模型 | 钉钉日历（预期） | 备注 |
+| 统一模型 | 钉钉日程 | 说明 |
 | --- | --- | --- |
-| `title` | 日程主题 | 纯名称 |
-| `when.start/end` | 开始/结束时间 | 钉钉常用毫秒级时间戳——**单位待实测**，误用会差 1000 倍 |
-| 地点 | 地点字段 | 字段名**待实测** |
-| `detail` | 日程描述 | — |
-| `reminder.minutes` | 提醒提前量 | 支持范围**待实测** |
-| `idempotency_key` | 无原生字段 | 靠标题 + 时间窗口查重 |
+| `title` | `--title` | 必填 |
+| `when.start` / `when.end` | `--start` / `--end` | **RFC3339**，如 `2026-12-18T14:00:00+08:00` |
+| `detail` | `--desc` | — |
+| 地点 | `--location` | — |
+| 时区 | `--timezone` | `Asia/Shanghai` |
+| 参与人 | `--attendees` | userId 列表（≤500） |
+| 会议室 | `--rooms` | roomId 列表 |
+| 忙闲 | `--free-busy` | `busy` / `free` |
+| 日历 | `--calendar-id` | 默认 primary |
 
-## 四、未实现声明
+> **实测发现：`+create` 默认会自动创建钉钉视频会议**（返回 `onlineMeetingInfo`，含 `conferenceId`/`url`/`roomCode`）。若只要纯日程不要会议，需在文档层提示用户——当前 dws `+create` 未见关闭开关（实测 help 无相关 flag）。
 
-本适配器**没有任何可执行命令**。下列均为假设，未经实测：
+## 四、命令（实测通过）
 
-- 未确认钉钉日历 API 端点与参数；
-- **未确认时间戳单位是毫秒还是秒**——这是最容易出错的一点，实测前不得写死；
-- 未确认提醒提前量是否支持任意分钟；
-- 未确认日程是否需要指定「参与人」才可见；
-- 未确认与钉钉待办（Todo）是否应合并使用（任务类对象可能更适合待办）。
+```bash
+# 创建（非交互必须 --yes）
+dws calendar +create \
+  --title "<标题>" \
+  --start "2026-12-18T14:00:00+08:00" \
+  --end   "2026-12-18T15:00:00+08:00" \
+  --desc "<描述>" --location "<地点>" --timezone "Asia/Shanghai" --yes
 
-## 五、待实测清单
+# 回读
+dws calendar +get --event-id "<eventId>"
 
-- [ ] 连接器安装与权限点申请
-- [ ] 日程创建端点、必填参数、时间戳单位
-- [ ] 提醒提前量的取值范围
-- [ ] 参与人/组织可见性规则
-- [ ] 回读接口与 ID 归属
-- [ ] 钉钉待办能否承载 `task`（则 `status` 能力可补上）
-- [ ] 幂等方案
+# 列表（--start / --end）
+dws calendar +agenda --start "2026-12-18T00:00:00+08:00" --end "2026-12-19T00:00:00+08:00"
+
+# 更新（--event 不是 --event-id；必须 --yes）
+dws calendar +update --event "<eventId>" --title "<新标题>" --yes
+
+# 取消
+dws calendar +cancel-event --event "<eventId>" --yes
+```
+
+要点：
+- 返回 `eventId`（= `id` = `iCalUID`）；
+- 事件字段：`summary / description / start.dateTime / end.dateTime / location / attendees / reminders / onlineMeetingInfo / status:"confirmed"`。
+
+## 五、实测坑
+
+1. **`--event` 不是 `--event-id`**：`+update` / `+cancel-event` 用 `--event`；`+get` 用 `--event-id`。用错报错。
+2. **写操作必须 `--yes`**：`+update` 不带会返回 `confirmation_required`。
+3. **自动创建视频会议**：`+create` 会生成 `onlineMeetingInfo`（钉钉会议），见 §三。
+4. `+agenda` 用 `--start` / `--end`，没有 `--date`。
+
+## 六、失败处理
+
+| 情形 | 处理 |
+| --- | --- |
+| 报 `confirmation_required` | 补 `--yes` 重试 |
+| 参数错（`--event-id`） | 换 `--event` |
+| 未授权/未登录 | 提示 `dws` 授权/登录；结束本轮 |
+
+## 七、写入顺序
+
+作为分发链**通道层**（见 `_registry.md` §三）。

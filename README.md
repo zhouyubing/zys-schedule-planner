@@ -3,7 +3,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License"></a>
   <a href="#适配环境"><img src="https://img.shields.io/badge/Platform-WorkBuddy-lightgrey.svg" alt="Platform"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-2.3.0-green.svg" alt="Version"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-2.4.0-green.svg" alt="Version"></a>
 </p>
 
 用方法论把日程与任务排明白：四象限、MoSCoW、精力曲线、时间块、番茄、看板法 + WIP 限制、PDCA 周复盘，再经**可插拔适配器**分发到你实际在用的地方——本地 Markdown、宿主看板、移动文档、日历。
@@ -40,7 +40,10 @@
 | 可选 · 看板 | `workbuddy-html` 技能（建数据表 + 数据页）+ library 技能 `5.13.x` |
 | 可选 · 移动文档 | library 技能的 `doc/` 模块 |
 | 可选 · 飞书日历 | 飞书连接器 + `lark-calendar` 技能 |
-| 不支持 | 企业微信 / 钉钉 / 豆包 / 千问四类通道目前**仅设计骨架，未实测，不可用** |
+| 可选 · 飞书任务 | 飞书连接器（task scope） |
+| 可选 · 企业微信日历 / 待办 | 企业微信连接器 + `wecom-cli` ≥1.2.1（已授权） |
+| 可选 · 钉钉日历 / 待办 | 钉钉连接器 + `dws` |
+| 不支持 | 豆包工作看板 / 千问办公看板目前**仅设计骨架，未实测，不可用** |
 
 ## 使用
 
@@ -54,7 +57,8 @@
 ## 已知限制
 
 - **看板需首次配置**：数据表与页面要用 `workbuddy-html` 建成后，再用 `scripts/board_config.py` 写入资源 ID；未配置时该渠道不可用。
-- **五个通道仅骨架**：飞书任务、企微日历、钉钉日历、豆包看板、千问看板均标注「未启用（待实测）」，**不会调用**。
+- **两个通道仅骨架**：豆包工作看板、千问办公看板均标注「未启用（待实测）」，**不会调用**。
+- **已实测启用**：飞书任务（仅 todo/done 两态）、企微日历/待办、钉钉日历/待办（钉钉日历 `+create` 会自动建钉钉会议）；无「进行中」的渠道其 WIP 校验归口看板或本地。
 - **接口版本敏感**：看板与文档适配器依据 library `5.13.x` 的脚本布局；该技能若再重构，命令需同步。
 - **资料库限流**：单表 10,000 行 / 50 列；表 30 QPS、页 20 QPS。
 - **看板为自绘页面**：非平台原生组件，交互体验取决于页面实现；移动端为按钮操作，不支持拖拽。

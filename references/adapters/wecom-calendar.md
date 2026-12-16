@@ -1,51 +1,85 @@
-# 适配器 · wecom-calendar（企业微信日程）
+# 适配器 · wecom-calendar（企业微信日历）
 
-> **状态：未启用（待实测）** —— 本文件是施工图，**不是可运行实现**。不得调用。
+> **状态：启用（2026-12-16 实测通过）**
+> 能力：`write` ✓｜`reminder` ✓｜`tags` ✗｜`status` ✗｜`calendar_view` ✓｜`read_back` ✓
 > 层：`通道层`。适用对象：`event`。
 
-## 一、能力声明（预期）
+## 一、能力声明（实测）
 
-| 能力 | 预期 | 说明 |
+| 能力 | 结果 | 说明 |
 | --- | --- | --- |
-| `write` | 预计 ✓ | 创建日程 |
-| `reminder` | 预计 ✓ | 日程提醒（**待实测确认档位与上限**） |
-| `tags` | 预计 ✗ | — |
-| `status` | 预计 ✗ | 日程无状态流转 |
-| `calendar_view` | 预计 ✓ | — |
-| `read_back` | 预计 ✓ | 需按日程 ID 回读 |
+| `write` 可写 | ✓ | `wecom-cli calendar schedules create` |
+| `reminder` 原生提醒 | ✓ | `--reminders` 秒级偏移，默认 `[-900]`（提前 15 分） |
+| `tags` 标签 | ✗ | 日程无标签字段 |
+| `status` 状态流转 | ✗ | 日程无状态 |
+| `calendar_view` 日历视图 | ✓ | — |
+| `read_back` 回读 | ✓ | `get` / `list` / `search` |
 
-## 二、依赖前置
+## 二、依赖与授权
 
-1. 企业微信连接器已安装（当前本机**未安装**，`connector-status` 无 wecom 条目）；
-2. 企业微信自建应用需具备日程权限（`日程` 相关 scope），且**组织内成员须在应用可见范围内**；
-3. 需要 `corpid` / `corpsecret`（**凭据不得写入技能或记忆文件**，应由连接器托管）。
+- 企业微信连接器已连接；`wecom-cli` ≥ 1.2.1（实测 **1.3.6**）
+- 首次执行前按 `wecomcli-shared` 走前置检查：`wecom-cli auth show --status` → `authorized`
+- **输出约束**（来自 `wecomcli-shared`，优先级高于本技能）：最终回复**禁止出现** `userid` / `open_vid` / `department_id` / `chat_id` 等 ID，一律换可读名称
+- 写入边界：机器人身份只能写「机器人创建或拥有」的数据；企微日程创建后归属机器人 → 可改（实测通过）
 
-## 三、字段映射草案（**待实测确认**）
+## 三、字段映射（实测）
 
-| 统一模型 | 企业微信日程（预期） | 备注 |
+| 统一模型 | 企微日程 | 说明 |
 | --- | --- | --- |
-| `title` | 日程标题 | 纯名称 |
-| `when.start/end` | 开始/结束时间 | 企微多为秒级时间戳；时区处理**待实测** |
-| 地点 | 地点字段 | 字段名**待实测** |
-| `detail` | 日程描述 | 是否支持富文本**待实测** |
-| `reminder.minutes` | 提醒设置 | 档位枚举**待实测**（常见为固定档位而非任意分钟） |
-| `idempotency_key` | 无原生字段 | 需靠标题 + 时间窗口查重 |
+| `title` | `--subject` | 必填 |
+| `when.start` / `when.end` | `--begin-time` / `--end-time` | **字符串 `YYYY-MM-DD HH:mm:ss`**（非时间戳）；默认时区 `Asia/Shanghai` |
+| 地点 | `--location` | — |
+| `detail` | `--description` | 备注 |
+| 全天 | `--is-all-day` | — |
+| `reminder` | `--reminders` | JSON，单位**秒**、负数为提前；默认 `[-900]` |
+| 时区 | `--timezone` | 默认 `{"timezone_id":"Asia/Shanghai","timezone_offset":28800}` |
+| 参与人 | `--attendees` | userid 列表；**创建后自动包含授权用户本人** |
 
-## 四、未实现声明
+## 四、命令（实测通过）
 
-本适配器**没有任何可执行命令**。下列均为假设，未经实测：
+```bash
+# 创建
+wecom-cli calendar schedules create \
+  --subject "<标题>" \
+  --begin-time "2026-12-17 10:00:00" \
+  --end-time   "2026-12-17 11:00:00" \
+  --location "<地点>" --description "<备注>" \
+  --reminders '[-900]'
 
-- 未确认企微日程 API 的端点、参数与返回结构；
-- 未确认提醒是否支持任意分钟数（若仅固定档位，需做**最近档位吸附**并把差异告知用户）；
-- 未确认跨企业可见性规则（自建应用 vs 第三方应用差异）；
-- 未确认是否需要「日程参与者」字段才能出现在他人日历。
+# 回读（注意 --schedule-ids 是复数）
+wecom-cli calendar schedules get --schedule-ids "<schedule_id>"
 
-## 五、待实测清单
+# 列表 / 搜索
+wecom-cli calendar schedules list --begin-time "2026-12-17 00:00:00" --end-time "2026-12-18 00:00:00"
+wecom-cli calendar schedules search --keyword "<词>" --begin-time ... --end-time ...
 
-- [ ] 连接器安装与授权 scope 名称
-- [ ] 日程创建/更新端点与必填参数
-- [ ] 时间字段格式（秒级时间戳 / ISO / 字符串）
-- [ ] 提醒档位是否可自定义分钟数
-- [ ] 是否必须指定参与者；不指定时谁能看到
-- [ ] 回读接口与 ID 归属
-- [ ] 幂等方案（标题 + 当日 ±1 天查重是否可行）
+# 更新（patch 语义）
+wecom-cli calendar schedules update --schedule-id "<id>" --subject "<新标题>"
+
+# 取消（周期日程需 --repeat-mod）
+wecom-cli calendar schedules cancel --schedule-id "<id>"
+```
+
+要点：
+- 返回 `schedule_id`；
+- 回读返回 `schedule_list[]`（含 subject/begin_time/end_time/attendees/location/description/reminders/timezone/cal_id/creator_name）；
+- `--begin-time`/`--end-time` 在 `list` 上是**查询范围**，别与 `create` 的同名参数混淆。
+
+## 五、边界（不做什么）
+
+- **含在线会议链接的会议**（腾讯会议/视频入会）走 `wecomcli-meeting`，不走本适配器；
+- **消歧规则**：用户说「开会 / 约个会 / 安排个会」且未明确日程还是会议时，**必须先用固定问题追问**「需要创建日程还是会议？（请回复：日程 / 会议）」，不得臆断；
+- 本适配器无标签、无状态流转；`event` 本就无状态。
+
+## 六、失败处理
+
+| 情形 | 处理 |
+| --- | --- |
+| `auth show --status` 不是 `authorized` | 提示 `wecom-cli auth init --noninteractive` 扫码授权；结束本轮 |
+| `wecom-cli` 不存在或版本 < 1.2.1 | 提示 `npm install -g @wecom/cli`；结束本轮 |
+| 创建返回无 `schedule_id` | 按失败处理，不重复建；请用户确认 |
+| 改/删非本人创建的日程 | 明确告知「只能操作机器人创建的日程」，不重试 |
+
+## 七、写入顺序
+
+作为分发链**通道层**（见 `_registry.md` §三）。

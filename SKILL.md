@@ -8,7 +8,7 @@ description: 日程秘书：以科学方法论做排程与任务规划，再经�
 description_zh: 日程秘书：以科学方法论（四象限／MoSCoW／PDCA／看板法+WIP）做排程与任务规划，再经可插拔适配器分发到本地归档、宿主看板与文档、日历渠道；覆盖新增、改期、删除、查询、复盘与任务流转。
 description_en: A planning core plus pluggable delivery adapters. Applies Eisenhower matrix, MoSCoW, energy-curve slotting, PDCA weekly review and kanban WIP limits, then dispatches events and tasks to calendar-type and kanban-type adapters ordered by failure cost.
 category: productivity
-version: 2.3.0
+version: 2.4.0
 author: 周永三
 license: MIT
 visibility: open            # 开源许可（MIT）；仓库已转公开
@@ -29,7 +29,7 @@ agent_created: true
 
 # 日程秘书（ZYS Schedule Planner）
 
-> 技能版本 **2.3.0** · 展示名：**日程秘书**（ZYS Schedule Planner）
+> 技能版本 **2.4.0** · 展示名：**日程秘书**（ZYS Schedule Planner）
 > **架构**：规划内核（与渠道无关）+ 可插拔分发的适配层。
 > **核心不是某个日历的写入器**，而是"用方法论把事排明白"的能力；日历、看板、文档、本地都只是出口。
 
@@ -268,8 +268,10 @@ python scripts/onboard.py --status --json     # 机器可读：home / host / cha
 | `references/adapters/workbuddy-md.md` | L3 | Markdown 文档版：四步链、降级、待补清单 | 写移动阅读版时 |
 | `references/adapters/feishu-calendar.md` | L3 | 八条写入规范、授权自愈、回读 | 写飞书日历时 |
 | `references/adapters/feishu-task.md` | L3 | 飞书任务：两态 todo/done、WIP 降级、幂等与时区坑 | 写飞书任务时 |
-| `references/adapters/wecom-calendar.md` | L3 | 企业微信日历骨架（**未启用·待实测**） | 同上 |
-| `references/adapters/dingtalk-calendar.md` | L3 | 钉钉日历骨架（**未启用·待实测**） | 同上 |
+| `references/adapters/wecom-calendar.md` | L3 | 企业微信日历（实测）：`YYYY-MM-DD HH:mm:ss`、提醒秒、`--schedule-ids` | 写企微日历时 |
+| `references/adapters/wecom-todo.md` | L3 | 企业微信待办（实测）：`proceed/finished`、`finish` 须 `finished_all:true` | 写企微待办时 |
+| `references/adapters/dingtalk-calendar.md` | L3 | 钉钉日历（实测）：RFC3339、`--event` 非 `--event-id`、**自动建钉钉会议**、`--yes` | 写钉钉日历时 |
+| `references/adapters/dingtalk-todo.md` | L3 | 钉钉待办（实测）：仅 `isDone`、有 `priority`、`+search --query` | 写钉钉待办时 |
 | `references/adapters/doubao-board.md` | L3 | 豆包工作看板骨架（**未启用·待实测**） | 同上 |
 | `references/adapters/qwen-board.md` | L3 | 千问办公看板骨架（**未启用·待实测**） | 同上 |
 | `references/checklist.md` | L4 | 五项自检、红线、一致性判定、快速通道、复盘自检 | 收尾时 |
@@ -279,7 +281,7 @@ python scripts/onboard.py --status --json     # 机器可读：home / host / cha
 ## 已知限制（不得假装具备）
 
 1. **`workbuddy-board` 需首次配置**——数据表与数据页须先用 `workbuddy-html` 技能建成，再用 `scripts/board_config.py` 写入资源 ID；未配置时该渠道不可用（不是失败，是未就绪）。
-2. **四个通道/看板仅骨架**——`wecom-calendar`、`dingtalk-calendar`、`doubao-board`、`qwen-board` 均标注「未启用（待实测）」，**一律不得调用**；调用即违反红线。
+2. **两个通道/看板仅骨架**——`doubao-board`、`qwen-board` 均标注「未启用（待实测）」，**一律不得调用**；调用即违反红线。
 3. **library 接口版本敏感**——`workbuddy-board` 与 `workbuddy-md` 依据 library `5.13.x` 的 `database/` 与 `doc/` 模块路径；library 若再次重构脚本布局，命令将失效，须按新版 `entry.md` 重写。
 4. **资料库容量与限流**——单表 10,000 行 / 50 列；页 SDK 20 QPS、表 30 QPS；批量写单次 1–100 条，需分批。
 5. **看板/日历需自绘**——非平台原生视图组件，交互体验取决于页面实现；移动端拖拽未实现（按 P3-B 用按钮）。
@@ -287,7 +289,11 @@ python scripts/onboard.py --status --json     # 机器可读：home / host / cha
 
 ## 版本范围
 
-- **v2.3.0（当前）**
+- **v2.4.0（当前）**
+  - **四个渠道转正（实测）**：`wecom-calendar`、`wecom-todo`（新增）、`dingtalk-calendar`、`dingtalk-todo`（新增）。
+  - 关键实测：企微待办 `status` 为 `proceed`/`finished`（**无「未开始」**），`finish` 必须带 `finished_all:true`；钉钉待办仅 `isDone` 布尔但有 `priority`；钉钉日历 `+create` **自动建视频会议**、`+update` 用 `--event` 且必须 `--yes`；企微日程时间格式为 `YYYY-MM-DD HH:mm:ss`（非时间戳）、提醒单位为秒。
+  - 骨架名单 4 → **2**（仅剩 `doubao-board` / `qwen-board`）；能力矩阵新增 `wecom-todo` / `dingtalk-todo` 两行。
+- v2.3.0（2026-12-16）：`feishu-task` 转正（实测：仅 todo/done；幂等键接受中文；due 为 UTC 零点毫秒；必须带 `--assignee`）。
   - **`feishu-task` 转正**：由「未启用·待实测」骨架转为启用渠道——实测创建/更新/完成/重开/提醒/回读/删除全通。
   - 实测结论：`status` **仅 `todo`/`done`**（**无「进行中」**）→ WIP 校验降级归口 `workbuddy-board` 或 `local-md`；**`idempotency_key` 接受中文**（与日历相反）；`due` 为 **UTC 零点毫秒**（与日历秒级+Asia/Shanghai 不同）；必须带 `--assignee` 才进「我的任务」。
   - 能力矩阵同步：`feishu-task` 的 `status` 标 ◐、`tags` ✗（无字段）；骨架名单由 5 个减为 **4 个**。
@@ -299,7 +305,7 @@ python scripts/onboard.py --status --json     # 机器可读：home / host / cha
   - 适配器渠道判据改读 `config.json` 的 `channels`。
 - v2.1.0（2026-12-13）：更名「日程秘书」；宿主 × 通道 二维四层；`workbuddy-board` / `workbuddy-md` 改名；脱敏 + 配置化 + 接口对齐 library 5.13.x；5 个骨架。
 - v2.0.0（2026-10-31）：四层架构、event/task/habit 三类对象、能力矩阵与失败链。
-- v2.4（规划）：其余四个骨架（企微日历 / 钉钉日历 / 豆包看板 / 千问看板）转实测、宿主自动探测。
+- v2.5（规划）：剩余两个宿主看板骨架（豆包 / 千问）转实测、宿主自动探测。
 
 ---
 
@@ -307,6 +313,7 @@ python scripts/onboard.py --status --json     # 机器可读：home / host / cha
 
 > 每次改版本在此**新增一条**（新的在上）；与根目录 `CHANGELOG.md` 顶版保持同步。
 
+- **2.4.0**（2026-12-16）：**四个渠道转正（实测）**——`wecom-calendar`、`wecom-todo`（新增）、`dingtalk-calendar`、`dingtalk-todo`（新增）。实测要点：企微待办 `proceed/finished` 两态、`finish` 须 `finished_all:true`（否则不生效）、无「未开始」；钉钉待办仅 `isDone` 布尔 + `priority` 10/20/30/40、`+search --query`；钉钉日历 `+create` 自动建钉钉会议、`+update` 用 `--event` 需 `--yes`；企微日程时间 `YYYY-MM-DD HH:mm:ss`、提醒为秒、`get --schedule-ids` 复数。骨架名单 4→2（只剩豆包/千问）；能力矩阵增 `wecom-todo` / `dingtalk-todo` 两行；`onboard.py` 的 `UNVERIFIED` 同步收窄。
 - **2.3.0**（2026-12-16）：**`feishu-task` 转正（实测）**——从「未启用·待实测」骨架转为启用渠道。实测：创建/更新/完成/重开/提醒/回读/删除全通；`status` 仅 `todo`/`done`（无「进行中」，WIP 降级归口看板或本地）；`idempotency_key` 接受中文；`due` 是 UTC 零点毫秒；必须带 `--assignee` 才进「我的任务」；`tags` 无字段。注册表骨架名单 5→4 个。
 - **2.2.0**（2026-12-14）：**零预设 + 首次配置向导**。删除 profile 五级解析（不再扫当前工作区/家目录/作者目录结构）；新增 `scripts/onboard.py` 与「第 0 步 · 首次配置」四步向导；配置改单一来源 `<日程根>/config.json` + 指针 `user-config.json`；环境变量改为 `ZYS_SCHEDULE_HOME`（旧名已弃用）；卡片能力三级降级；渠道判据改读 `channels`。
 - **2.1.0**（2026-12-13）：**更名 + 脱敏 + 配置化 + 接口对齐**。中文名改「日程秘书」（ID / slug / 仓库名不变）；`library-board` → `workbuddy-board`、`library` → `workbuddy-md`；注册表升「宿主 × 通道」二维四层；资源 ID 全部移入配置；命令按 library 5.13.x 重写；新增 `assets/`、`scripts/`、`edition.json` 与 5 个未启用骨架。

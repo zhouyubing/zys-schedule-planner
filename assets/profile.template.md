@@ -72,8 +72,8 @@
 | `workbuddy-md` | `{{启用 / 停用}}` | WorkBuddy 宿主 + library 技能 |
 | `feishu-calendar` | `{{启用 / 停用}}` | 飞书连接器 + `lark-calendar` 技能 |
 | `feishu-task` | `{{启用 / 停用}}` | 飞书连接器（task scope） |
-| `wecom-calendar` | 未启用（待实测） | 企业微信连接器 |
-| `dingtalk-calendar` | 未启用（待实测） | 钉钉连接器 |
+| `wecom-calendar` | `{{启用 / 停用}}` | 企业微信连接器 |
+| `dingtalk-calendar` | `{{启用 / 停用}}` | 钉钉连接器 |
 | `doubao-board` | 未启用（待实测） | 豆包工作宿主 |
 | `qwen-board` | 未启用（待实测） | 千问办公宿主 |
 

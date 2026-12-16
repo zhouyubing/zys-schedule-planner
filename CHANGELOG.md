@@ -6,6 +6,41 @@
 
 ---
 
+---
+
+## v2.4.0 · 2026-12-16
+
+**性质**：minor——**四个渠道由骨架转正**（2 改 + 2 新增）：`wecom-calendar`、`wecom-todo`、`dingtalk-calendar`、`dingtalk-todo`。
+
+### 实测结论（2026-12-16，建测试条后全部清理，回查计数归零）
+
+| 渠道 | 关键事实 |
+| --- | --- |
+| **企业微信日历** `wecom-calendar` | 时间格式 **`YYYY-MM-DD HH:mm:ss`**（字符串非时间戳）；提醒 `--reminders` 单位**秒**、默认 `[-900]`；回读 `get --schedule-ids`（复数）；`list --begin-time/--end-time` 为查询范围；自动含授权用户本人；需 `wecom-cli` ≥1.2.1（实测 1.3.6，authorized） |
+| **企业微信待办** `wecom-todo`（新） | `status` 枚举 **`proceed` / `finished` / `deleted`**——**无「未开始」**（proceed 即进行中）；`finish` **必须带 `finished_all: true`** 才生效（不带返回 items:null 且状态不变）；`deadline` 是对象 `{type: date|datetime, value}`；date 类型默认 18:00 提醒 |
+| **钉钉日历** `dingtalk-calendar` | 时间 **RFC3339**（`+08:00`）；`+create` **会自动创建钉钉视频会议**（`onlineMeetingInfo`）；`+update`/`+cancel-event` 用 `--event`（`+get` 用 `--event-id`）；写操作**必须 `--yes`**；默认提前 15 分提醒 |
+| **钉钉待办** `dingtalk-todo`（新） | 无 `status`，只有 **`isDone` 布尔**（无进行中）；**有原生 `priority` 10/20/30/40**；`--executors` 必填；`+search` 用 `--query`（`--keyword` 无效）；`+create` 无 `--desc`；已完成待办删除返回 `business error: success=false` |
+
+### 变更
+
+- **新增**：`references/adapters/wecom-todo.md`、`references/adapters/dingtalk-todo.md`（均为实测版）。
+- **重写**：`wecom-calendar.md`、`dingtalk-calendar.md`（骨架 → 实测版）。
+- `_registry.md`：能力矩阵新增 `wecom-todo` / `dingtalk-todo` 两行；`wecom-calendar`、`dingtalk-calendar` 改实测值；§一 分层总览、§三 分发顺序、§五 骨架名单（**4→2**）、§八 启用状态同步。
+- `SKILL.md`：版本 → 2.4.0；版本范围加 v2.4.0；「已知限制」由四个骨架 → 两个骨架；references 索引 4 行改/增。
+- `scripts/onboard.py`：`CHANNELS` 增 `wecom-todo` / `dingtalk-todo`；`UNVERIFIED` 收窄为 `{doubao-board, qwen-board}`。
+- `references/checklist.md` 红线 12：骨架名单同步；`assets/profile.template.md`、`README.md` 渠道支持同步。
+
+### WIP 降级口径（两处相同）
+
+`wecom-todo`（无「未开始」）与 `dingtalk-todo`（仅 isDone）均**无法表达「进行中」** → WIP ≤3 校验归口 `workbuddy-board` 看板 → 否则 `local-md` 归档。
+
+### 验证
+
+- 4 渠道各建测试条：企微日程（create/get/update/list/cancel）、企微待办（create/get/list/update/finish/delete）、钉钉日程（create/get/agenda/update/cancel）、钉钉待办（create/get/update/complete/search/delete）；清理后回查计数均为 0。
+- `check_skill --stage publish` 通过。
+
+---
+
 ## v2.3.0 · 2026-12-16
 
 **性质**：minor——**`feishu-task` 由骨架转正**（新增可用渠道）。对象模型未变更。

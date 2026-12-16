@@ -10,10 +10,12 @@
 └── local-md
 
 通道层（按「连接器已装 + 用户启用」双条件）
-├── feishu-calendar    飞书日历（event）
-├── feishu-task        飞书任务（task/habit）      **启用**（仅 todo/done 两态）
-├── wecom-calendar     企业微信日历（event）        未启用·待实测
-└── dingtalk-calendar  钉钉日历（event）            未启用·待实测
+├── feishu-calendar    飞书日历（event）            启用
+├── feishu-task        飞书任务（task/habit）      启用（仅 todo/done 两态）
+├── wecom-calendar     企业微信日历（event）        启用
+├── wecom-todo         企业微信待办（task/habit）  启用（proceed/finished 两态）
+├── dingtalk-calendar  钉钉日历（event）            启用（自动建钉钉会议）
+└── dingtalk-todo      钉钉待办（task/habit）      启用（仅 isDone 布尔；有 priority）
 
 宿主文档层（WorkBuddy 宿主）
 └── workbuddy-md       Markdown 文档（移动阅读）
@@ -33,13 +35,15 @@
 | `workbuddy-md` | 宿主文档 | WorkBuddy + library `doc/` | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | **启用** |
 | `feishu-calendar` | 通道 | 飞书连接器 + `lark-calendar` | ✓ | **✓** | ✗ | ✗ | ✓ | ✓ | **启用** |
 | `feishu-task` | 通道 | 飞书连接器（task scope） | ✓ | ✓ | ✗ | **◐**（仅 todo/done） | ✗ | ✓ | **启用** |
-| `wecom-calendar` | 通道 | 企业微信连接器 | 预期 ✓ | 预期 ✓ | ✗ | ✗ | ✓ | ✓ | **未启用（待实测）** |
-| `dingtalk-calendar` | 通道 | 钉钉连接器 | 预期 ✓ | 预期 ✓ | ✗ | ✗ | ✓ | ✓ | **未启用（待实测）** |
+| `wecom-calendar` | 通道 | 企业微信连接器 + `wecom-cli` | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | **启用** |
+| `dingtalk-calendar` | 通道 | 钉钉连接器 + `dws` | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | **启用** |
+| `wecom-todo` | 通道 | 企业微信连接器 + `wecom-cli` | ✓ | ✓ | ✗ | **◐**（proceed/finished） | ✗ | ✓ | **启用** |
+| `dingtalk-todo` | 通道 | 钉钉连接器 + `dws` | ✓ | ✓ | ✓ | **◐**（仅 isDone） | ✗ | ✓ | **启用** |
 | `doubao-board` | 宿主看板 | 豆包工作宿主 | 待实测 | 待实测 | 待实测 | 待实测 | 待实测 | 待实测 | **未启用（待实测）** |
 | `qwen-board` | 宿主看板 | 千问办公宿主 | 待实测 | 待实测 | 待实测 | 待实测 | 待实测 | 待实测 | **未启用（待实测）** |
 
 > `workbuddy-board` 是唯一同时具备 `status` + `calendar_view` 的适配器，对应 R3-B 的「任务进看板、事件进日历」。
-> `feishu-calendar` 是唯一具备原生提醒的适配器。
+> 具备原生提醒的适配器：`feishu-calendar`、`feishu-task`、`wecom-calendar`、`wecom-todo`、`dingtalk-calendar`、`dingtalk-todo`（六者均可提醒）。
 
 ## 三、分发顺序（分层，层间串行、层内按失败成本升序）
 
@@ -48,7 +52,8 @@
 ② 宿主看板层  workbuddy-board / 当前宿主对应 board
 ③ 宿主文档层  workbuddy-md
 ④ 通道层      feishu-calendar（event）/ feishu-task（task）
-              wecom-calendar / dingtalk-calendar（按启用与对象类型）
+              wecom-calendar（event）/ wecom-todo（task）
+              dingtalk-calendar（event）/ dingtalk-todo（task）
 ```
 
 排序依据：
@@ -93,7 +98,7 @@
 
 > 「`<渠道名>` 当前未启用（需安装 `<依赖>` 并在 profile 中开启），本次未写入该渠道。」
 
-**「未启用·待实测」的骨架适配器**（`wecom-calendar` / `dingtalk-calendar` / `doubao-board` / `qwen-board`）**一律不得调用**，回应口径：
+**「未启用·待实测」的骨架适配器**（`doubao-board` / `qwen-board`）**一律不得调用**，回应口径：
 
 > 「`<渠道名>` 适配器目前仅为设计骨架（未实测），尚不可用；本次落到已启用渠道。」
 
@@ -124,9 +129,11 @@
 | `workbuddy-md` | 启用 | 移动端简洁阅读版（Markdown 文档） |
 | `feishu-calendar` | 启用 | 对外可见 + 原生提醒 |
 | `feishu-task` | 启用 | 飞书任务：两态（todo/done）+ 相对提醒；**无「进行中」**，WIP 见 `feishu-task.md` §五 |
-| `wecom-calendar` | 未启用（待实测） | 骨架，需企微连接器 |
-| `dingtalk-calendar` | 未启用（待实测） | 骨架，需钉钉连接器 |
+| `wecom-calendar` | 启用 | 企微日程（调度 `wecom-cli calendar`）；三元组（时区/提醒秒）见适配器文档 |
+| `dingtalk-calendar` | 启用 | 钉钉日程（`dws calendar`）；`+create` 自动建钉钉会议 |
 | `doubao-board` | 未启用（待实测） | 骨架，需豆包工作宿主 |
+| `wecom-todo` | 启用 | 企微待办（`wecom-cli todo`）；**`finish` 必须 `finished_all:true`** |
+| `dingtalk-todo` | 启用 | 钉钉待办（`dws todo`）；仅有 isDone 布尔、有 priority |
 | `qwen-board` | 未启用（待实测） | 骨架，需千问办公宿主 |
 
 **宿主判定**：以 `<日程根>/config.json` 的 `host` 字段为准（首次配置时自动识别并登记）；缺失或为 `unknown` 时，在首次输出中提示补齐。
