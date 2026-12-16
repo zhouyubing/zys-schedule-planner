@@ -27,7 +27,7 @@
 9. **禁止跨轨写入（R3-B）**——`event` 不得写入状态看板列；`task` 不得写入日历事件；
 10. **禁止越层**——渠道逻辑只能写在 `adapters/`；内核（L1）与模型（L2）不得出现渠道名；
 11. **禁止调用未启用的渠道**——`profile.md` §五 未开启的适配器一律不调用；需用一句话说明「未启用」，**不得登记为失败、不得尝试后失败再报**；
-12. **禁止调用「未启用·待实测」的骨架适配器**——`feishu-task` / `wecom-calendar` / `dingtalk-calendar` / `doubao-board` / `qwen-board` 一律不得调用，即使目标渠道看似可用。
+12. **禁止调用「未启用·待实测」的骨架适配器**——`wecom-calendar` / `dingtalk-calendar` / `doubao-board` / `qwen-board` 一律不得调用，即使目标渠道看似可用。
 
 ## 三、一致性判定口径
 

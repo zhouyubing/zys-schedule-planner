@@ -3,7 +3,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License"></a>
   <a href="#适配环境"><img src="https://img.shields.io/badge/Platform-WorkBuddy-lightgrey.svg" alt="Platform"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-2.1.0-green.svg" alt="Version"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-2.3.0-green.svg" alt="Version"></a>
 </p>
 
 用方法论把日程与任务排明白：四象限、MoSCoW、精力曲线、时间块、番茄、看板法 + WIP 限制、PDCA 周复盘，再经**可插拔适配器**分发到你实际在用的地方——本地 Markdown、宿主看板、移动文档、日历。

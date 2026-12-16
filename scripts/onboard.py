@@ -54,7 +54,7 @@ CHANNELS = {
     "workbuddy-board":    (True,  "WorkBuddy 工作台看板"),
     "workbuddy-md":       (False, "WorkBuddy 资料库 Markdown 文档"),
     "feishu-calendar":    (False, "飞书日历（唯一原生提醒）"),
-    "feishu-task":        (False, "飞书任务（未实测，不可用）"),
+    "feishu-task":        (False, "飞书任务（task/habit，仅 todo/done 两态）"),
     "wecom-calendar":     (False, "企业微信日历（未实测，不可用）"),
     "dingtalk-calendar":  (False, "钉钉日历（未实测，不可用）"),
     "doubao-board":       (True,  "豆包工作看板（未实测，不可用）"),
@@ -62,7 +62,7 @@ CHANNELS = {
 }
 
 # 未实测渠道：即使被 enable 也标记 unavailable，避免误调用
-UNVERIFIED = {"feishu-task", "wecom-calendar", "dingtalk-calendar", "doubao-board", "qwen-board"}
+UNVERIFIED = {"wecom-calendar", "dingtalk-calendar", "doubao-board", "qwen-board"}
 
 DEFAULT_WORK_HOURS = {
     "wake": "08:00",

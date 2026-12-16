@@ -6,6 +6,54 @@
 
 ---
 
+## v2.3.0 · 2026-12-16
+
+**性质**：minor——**`feishu-task` 由骨架转正**（新增可用渠道）。对象模型未变更。
+
+### 背景
+
+周老师问「日程秘书能否规划工作任务并写入飞书任务」。此前 `feishu-task` 为「未启用（待实测）」骨架；
+本次实测 `lark-cli task` 域后转正。
+
+### 实测结论（2026-12-16）
+
+| 项 | 结果 |
+| --- | --- |
+| 创建 | `lark-cli task +create --summary <标题> [--description 纯文本] [--due YYYY-MM-DD] [--assignee open_id] [--idempotency-key 键]` |
+| **状态枚举** | **仅 `todo` / `done`**——**无「进行中」** → WIP 校验降级 |
+| 授权 | task scope（`task:task:write` 等）**已具备**；与日历权限**独立** |
+| 幂等 | `--idempotency-key` 有效（同键 → 同 `guid`），**接受中文**（与日历相反） |
+| `due` | `--due 2026-12-20` → `{is_all_day:true, timestamp:<13位毫秒>}`（**UTC 零点、毫秒**；日历是秒级 + `Asia/Shanghai`） |
+| 描述 | `description` **纯文本**（无富文本字段） |
+| 归属 | **必须带 `--assignee <open_id>`**，否则不进「我的任务」清单 |
+| 回读 | `tasks get --task-guid` / `+search --query` / `+get-my-tasks` |
+| 更新/完成 | `+update --task-id`、`+complete --task-id`、`+reopen --task-id` |
+| 提醒 | `+reminder --task-id <guid> --set 15m`（相对时间） |
+| 删除 | `tasks delete --task-guid --yes`（high-risk，需确认） |
+| tags / priority | **无原生字段** |
+
+### 变更
+
+- `references/adapters/feishu-task.md` **重写**（骨架 → 实测版：字段映射、命令、WIP 降级、两个坑、幂等、失败处理）。
+- `references/adapters/_registry.md`：能力矩阵 `feishu-task` 行改实测值（`status` ◐、`tags` ✗、状态改「启用」）；§一 分层总览、§五 失败链骨架名单（5→4）、§八 启用状态同步。
+- `SKILL.md`：版本 → 2.3.0；版本范围加 v2.3.0；「已知限制」由「五个骨架」改「四个骨架」；references 索引行改实测描述；变更记录补本条。
+- `scripts/onboard.py`：`CHANNELS["feishu-task"]` 描述去掉「不可用」；`UNVERIFIED` 集合移除 `feishu-task`。
+- `references/checklist.md` 红线 12：骨架名单去掉 `feishu-task`。
+- `assets/profile.template.md`：`feishu-task` 改为可选启用项。
+- `README.md`：已启用能力与「四个骨架」同步。
+
+### WIP 降级口径（写进适配器）
+
+`status` 只有 `todo`/`done` → 「未开始」与「进行中」在飞书侧均表现为 `todo`；
+**WIP ≤ 3 校验不在飞书侧计**，归口：`workbuddy-board` 看板（若启用）→ 否则 `local-md` 当前归档。不得在飞书侧伪造「进行中」。
+
+### 验证
+
+- 实测建 4 条测试任务，全部 `tasks delete --yes` 清除（`+get-my-tasks` 实测命中原回到基线 31 条；`tasks get` 对已删 guid 返回 cannot be found）。
+- `check_skill --stage publish` 通过；`onboard.py` 可正常启用 `feishu-task` 渠道。
+
+---
+
 ## v2.2.0 · 2026-12-14
 
 **性质**：minor——**配置模型重构**：删除全部预设路径猜测，改为「零预设 + 首次配置向导」。对象模型（event/task/habit、幂等键规则）未变更。

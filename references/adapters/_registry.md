@@ -11,7 +11,7 @@
 
 通道层（按「连接器已装 + 用户启用」双条件）
 ├── feishu-calendar    飞书日历（event）
-├── feishu-task        飞书任务（task/habit）      未启用·待实测
+├── feishu-task        飞书任务（task/habit）      **启用**（仅 todo/done 两态）
 ├── wecom-calendar     企业微信日历（event）        未启用·待实测
 └── dingtalk-calendar  钉钉日历（event）            未启用·待实测
 
@@ -32,7 +32,7 @@
 | `workbuddy-board` | 宿主看板 | WorkBuddy + `workbuddy-html` + library `database/` | ✓ | ✗ | ✓ | **✓** | **✓** | ✓ | **启用（需配置）** |
 | `workbuddy-md` | 宿主文档 | WorkBuddy + library `doc/` | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | **启用** |
 | `feishu-calendar` | 通道 | 飞书连接器 + `lark-calendar` | ✓ | **✓** | ✗ | ✗ | ✓ | ✓ | **启用** |
-| `feishu-task` | 通道 | 飞书连接器（任务权限域） | 预期 ✓ | 预期 ✓ | 预期 ✓ | 预期 ✓ | 预期 ✗ | 预期 ✓ | **未启用（待实测）** |
+| `feishu-task` | 通道 | 飞书连接器（task scope） | ✓ | ✓ | ✗ | **◐**（仅 todo/done） | ✗ | ✓ | **启用** |
 | `wecom-calendar` | 通道 | 企业微信连接器 | 预期 ✓ | 预期 ✓ | ✗ | ✗ | ✓ | ✓ | **未启用（待实测）** |
 | `dingtalk-calendar` | 通道 | 钉钉连接器 | 预期 ✓ | 预期 ✓ | ✗ | ✗ | ✓ | ✓ | **未启用（待实测）** |
 | `doubao-board` | 宿主看板 | 豆包工作宿主 | 待实测 | 待实测 | 待实测 | 待实测 | 待实测 | 待实测 | **未启用（待实测）** |
@@ -93,7 +93,7 @@
 
 > 「`<渠道名>` 当前未启用（需安装 `<依赖>` 并在 profile 中开启），本次未写入该渠道。」
 
-**「未启用·待实测」的骨架适配器**（`feishu-task` / `wecom-calendar` / `dingtalk-calendar` / `doubao-board` / `qwen-board`）**一律不得调用**，回应口径：
+**「未启用·待实测」的骨架适配器**（`wecom-calendar` / `dingtalk-calendar` / `doubao-board` / `qwen-board`）**一律不得调用**，回应口径：
 
 > 「`<渠道名>` 适配器目前仅为设计骨架（未实测），尚不可用；本次落到已启用渠道。」
 
@@ -123,7 +123,7 @@
 | `workbuddy-board` | **启用（需首次配置）** | 依赖 `workbuddy-html` 建表建页；配置见 `scripts/board_config.py` |
 | `workbuddy-md` | 启用 | 移动端简洁阅读版（Markdown 文档） |
 | `feishu-calendar` | 启用 | 对外可见 + 原生提醒 |
-| `feishu-task` | 未启用（待实测） | 骨架，见 `feishu-task.md` |
+| `feishu-task` | 启用 | 飞书任务：两态（todo/done）+ 相对提醒；**无「进行中」**，WIP 见 `feishu-task.md` §五 |
 | `wecom-calendar` | 未启用（待实测） | 骨架，需企微连接器 |
 | `dingtalk-calendar` | 未启用（待实测） | 骨架，需钉钉连接器 |
 | `doubao-board` | 未启用（待实测） | 骨架，需豆包工作宿主 |
