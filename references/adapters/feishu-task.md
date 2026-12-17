@@ -2,7 +2,7 @@
 
 > **状态：启用（2026-12-16 实测通过）**
 > 能力：`write` ✓｜`reminder` ✓｜`tags` ✗｜`status` ◐（仅两态）｜`calendar_view` ✗｜`read_back` ✓
-> 层：`通道层`。适用对象：`task` / `habit`（事件不进任务清单）。
+> 层：`通道层`（执行入口 `lark-cli`；飞书连接器为等价备选）。适用对象：`task` / `habit`（事件不进任务清单）。
 
 ## 一、能力声明（实测）
 
@@ -17,8 +17,9 @@
 
 ## 二、依赖与授权
 
-- 飞书连接器已安装（`feishu` 已连接）。
-- `lark-cli task` 域需 task scope：**已具备** `task:task:write` / `task:task:read` / `task:tasklist:write` / `task:custom_field:write` 等。
+- **执行入口是飞书 CLI（`lark-cli task`）**：已装且已授权即可用；**飞书连接器为等价备选**（桌面端通常由连接器把 CLI 与授权一并带入）。云电脑 / 沙箱等无连接器面板环境同样适用——二者有其一即可，无需同时具备。
+- 分发前跑 `scripts/check_feishu_cli.py` 判三态：`READY` 可分发；`NOT_READY` 属**授权过期**（走 `feishu-calendar.md` §二 第 6 条自愈流程，**不是未启用**）；`NOT_INSTALLED` 才是依赖未装。
+- `lark-cli task` 域需 task scope：**已具备** `task:task:write` / `task:task:read` / `task:tasklist:write` / `task:custom_field:write` 等；授权自愈时 `--scope` 须含 `task:task:*`（**日历 scope 不覆盖任务**）。
 - **任务权限与日历权限相互独立**：飞书日历可用不代表任务可用，反之亦然。首次启用时以 `+get-my-tasks` 能否返回为准。
 
 ## 三、字段映射（实测）
@@ -67,7 +68,9 @@ lark-cli task tasks delete --task-guid "<guid>" --as user --yes
 - `+create` 返回 `guid` / `status: "todo"` / `url`（applink 到 todo 详情）；
 - `+search` 回显 `status`、`due_at`、`summary`；
 - `+get-my-tasks` 返回 `completed` 布尔 + `members`（assignee/follower）——**只含带 assignee 的任务**；
-- 无 `--assignee` 时任务仍可创建，但**不会出现在「我的任务」**（易漏点）。
+- 无 `--assignee` 时任务仍可创建，但**不会出现在「我的任务」**（易漏点）；
+- `+create` 返回结构是 `data.{guid,status,summary,url}`（**不是 `data.task`**）；`tasks get` 的返回才在 `data.task` 下——取字段时别看错层。
+- 删除后回读：`tasks get` 返回 `not_found`（code 1470404）→ **视为删除成功**；`+search` 有索引延迟，判定以直接 `get` 为准。
 
 ## 五、WIP 降级（`status` 仅两态）
 
@@ -99,7 +102,7 @@ lark-cli task tasks delete --task-guid "<guid>" --as user --yes
 
 | 情形 | 处理 |
 | --- | --- |
-| 缺 `task:task:*` scope | 提示重新授权飞书连接器；该渠道本轮跳过，不登记待补 |
+| 缺 `task:task:*` scope | 提示重新授权飞书 CLI（`lark-cli auth login --scope ...` 含 `task:task:*`）；该渠道本轮跳过，不登记待补 |
 | 创建成功但回读不到 | 按失败处理，重写一次；再失败即上报 |
 | 状态改不动（想设「进行中」） | **这是能力限制**，不是失败——按 §五 降级，不重试 |
 | 删除 / 改状态需确认 | `tasks delete` 属 high-risk，**须用户确认**并带 `--yes` |

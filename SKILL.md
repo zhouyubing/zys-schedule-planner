@@ -8,7 +8,7 @@ description: 日程秘书：以科学方法论做排程与任务规划，再经�
 description_zh: 日程秘书：以科学方法论（四象限／MoSCoW／PDCA／看板法+WIP）做排程与任务规划，再经可插拔适配器分发到本地归档、宿主看板与文档、日历渠道；覆盖新增、改期、删除、查询、复盘与任务流转。
 description_en: A planning core plus pluggable delivery adapters. Applies Eisenhower matrix, MoSCoW, energy-curve slotting, PDCA weekly review and kanban WIP limits, then dispatches events and tasks to calendar-type and kanban-type adapters ordered by failure cost.
 category: productivity
-version: 2.4.0
+version: 2.5.0
 author: 周永三
 license: MIT
 visibility: open            # 开源许可（MIT）；仓库已转公开
@@ -29,7 +29,7 @@ agent_created: true
 
 # 日程秘书（ZYS Schedule Planner）
 
-> 技能版本 **2.4.0** · 展示名：**日程秘书**（ZYS Schedule Planner）
+> 技能版本 **2.5.0** · 展示名：**日程秘书**（ZYS Schedule Planner）
 > **架构**：规划内核（与渠道无关）+ 可插拔分发的适配层。
 > **核心不是某个日历的写入器**，而是"用方法论把事排明白"的能力；日历、看板、文档、本地都只是出口。
 
@@ -55,7 +55,7 @@ agent_created: true
 | 用户意图 | 路由 | 处理方式 |
 |----------|------|----------|
 | **裸日程投喂**（一天/数天清单、口头记录，可能无关键词） | **本技能** | 直接进 A 排程，**不反问"要不要规划/用哪个技能"**；写入仍走确认制 |
-| 纯飞书日历读/写（查明天、改会议时间、删日程） | `lark-calendar` 技能 | 直接移交，本技能不出方案、不归档 |
+| 纯飞书日历读/写（查明天、改会议时间、删日程） | `lark-cli calendar`（`lark-calendar` 技能为其封装） | 直接移交，本技能不出方案、不归档 |
 | 日程/任务规划、取舍、冲突、习惯、复盘 | **本技能** | 走对应流程 |
 | **任务流操作**（"这周要做什么""放进看板""标记完成"） | **本技能**（双轨判定为 task） | 走 A/D 流程，落看板类渠道 |
 | 规划 + 写入渠道 | **本技能** | 出事件卡 → 确认 → 按注册表顺序分发 |
@@ -128,9 +128,9 @@ python scripts/onboard.py --init-home "<用户给的路径>"
 | 选项 | 文案 | 处理 |
 | --- | --- | --- |
 | A | 保存到 **{{当前宿主}}工作台**，手机也能看、能勾完成 | 仅当宿主为 WorkBuddy/豆包/千问时出现；开启后**建表动作单独确认** |
-| B | 同步到**飞书日历**（唯一能提前弹提醒的） | 需飞书连接器；未装则告知「需先安装飞书连接器」，记 `disabled` |
-| C | 同步到**企业微信日历** | 同上；且当前为未实测骨架，须如实说明「暂不可用」 |
-| D | 同步到**钉钉日历** | 同上 |
+| B | 同步到**飞书日历**（支持原生提醒） | 执行入口是飞书 CLI（`lark-cli`，已装+已授权即可用；**飞书连接器为等价备选**）。先跑 `scripts/check_feishu_cli.py`：`READY` 可启用；`NOT_READY` 走授权自愈（**不是未启用**）；`NOT_INSTALLED` 才记 `disabled` 并如实告知 |
+| C | 同步到**企业微信日历** | 需企业微信 CLI（`wecom-cli` ≥1.2.1 已授权）；未装/未授权则如实告知并记 `disabled` |
+| D | 同步到**钉钉日历** | 需钉钉 CLI（`dws` 已登录）；未装/未登录则如实告知并记 `disabled` |
 | E | 都不要，只存本地 | — |
 
 执行：
@@ -193,6 +193,26 @@ python scripts/onboard.py --status --json     # 机器可读：home / host / cha
 - 未启用 ≠ 失败：只需一句话说明「该渠道未开启」，不登记待补。
 
 **约束优先级**：**L1 用户当次指令 > L2 `config.json` / `profile.md` > L3 技能默认规则**；被覆盖时须在输出中提示差异。
+
+### 3）飞书通道的 CLI 路径判据（云电脑 / 无连接器环境）
+
+`feishu-calendar` / `feishu-task` 的**执行入口是 `lark-cli`**，不是连接器专有调用。桌面端的「飞书连接器」只是把 CLI 装好并授权好的便捷外壳；云电脑 / 沙箱没有连接器面板时，只要 CLI 已装已授权，两个渠道同样可用。
+
+分发前必跑三态判据：
+
+```bash
+python scripts/check_feishu_cli.py            # 人读三态；--json 结构化；--quiet 只出状态词
+```
+
+| 输出 | 判定 | 处理 |
+| --- | --- | --- |
+| `READY` | CLI 已装、用户授权可用（`needs_refresh` 也算 READY，调用时自动刷新） | 按适配器命令分发（`--as user`） |
+| `NOT_READY` | CLI 已装，授权缺失 / 过期 | **属「授权过期」不是「未启用」**——走适配器「授权自愈」：`auth login --no-wait` 取链接 → 展示二维码 → 结束本轮；不得跳过该渠道 |
+| `NOT_INSTALLED` | 找不到 `lark-cli` | 才是「依赖未装」——按未启用口径说明，不登记待补 |
+
+退出码：0=READY，2=NOT_READY，3=NOT_INSTALLED。
+
+> **连接器不是依赖**：企微 / 钉钉同理——真实依赖是 `wecom-cli`（≥1.2.1 已授权）/ `dws`（已登录）；连接器只是便捷外壳。
 
 ## 执行模式：两阶段确认制
 
@@ -276,7 +296,7 @@ python scripts/onboard.py --status --json     # 机器可读：home / host / cha
 | `references/adapters/qwen-board.md` | L3 | 千问办公看板骨架（**未启用·待实测**） | 同上 |
 | `references/checklist.md` | L4 | 五项自检、红线、一致性判定、快速通道、复盘自检 | 收尾时 |
 
-**模板与脚本**：`scripts/onboard.py`（**首次配置向导**：建目录/写配置/改作息/查状态）、`scripts/board_config.py`（看板资源 ID 读写）、`scripts/gen_feishu_payload.py`（飞书时间换算）、`assets/schedule_board.html`（看板页源）、`assets/profile.template.md`（偏好项参考，正常无需手改）。
+**模板与脚本**：`scripts/onboard.py`（**首次配置向导**：建目录/写配置/改作息/查状态）、`scripts/board_config.py`（看板资源 ID 读写）、`scripts/gen_feishu_payload.py`（飞书时间换算）、`scripts/check_feishu_cli.py`（飞书 CLI 三态判据）、`assets/schedule_board.html`（看板页源）、`assets/profile.template.md`（偏好项参考，正常无需手改）。
 
 ## 已知限制（不得假装具备）
 
@@ -289,7 +309,13 @@ python scripts/onboard.py --status --json     # 机器可读：home / host / cha
 
 ## 版本范围
 
-- **v2.4.0（当前）**
+- **v2.5.0（当前）**
+  - **飞书通道去连接器化**：`feishu-calendar` / `feishu-task` 依赖表述由「飞书连接器」校正为「**`lark-cli` 已装+已授权即可用；连接器为等价备选**」——云电脑 / 沙箱无连接器面板也能用。
+  - **新增 `scripts/check_feishu_cli.py`**（三态判据：READY / NOT_READY / NOT_INSTALLED；`needs_refresh` 计 READY）。
+  - 能力矩阵新增 **`transport` 列**（cli / library / fs），口径统一为「CLI 优先」（企微 `wecom-cli`、钉钉 `dws` 同步）。
+  - 补「删除参数差异 + 回读语义（cancelled / not_found / 搜索延迟）」与 refresh token 7 天运维提示。
+  - 修残留：「唯一支持原生提醒的渠道」「企业微信日历未实测骨架」「宿主以 profile §五 为准」等过时表述。
+- v2.4.0（2026-12-16）
   - **四个渠道转正（实测）**：`wecom-calendar`、`wecom-todo`（新增）、`dingtalk-calendar`、`dingtalk-todo`（新增）。
   - 关键实测：企微待办 `status` 为 `proceed`/`finished`（**无「未开始」**），`finish` 必须带 `finished_all:true`；钉钉待办仅 `isDone` 布尔但有 `priority`；钉钉日历 `+create` **自动建视频会议**、`+update` 用 `--event` 且必须 `--yes`；企微日程时间格式为 `YYYY-MM-DD HH:mm:ss`（非时间戳）、提醒单位为秒。
   - 骨架名单 4 → **2**（仅剩 `doubao-board` / `qwen-board`）；能力矩阵新增 `wecom-todo` / `dingtalk-todo` 两行。
@@ -305,7 +331,7 @@ python scripts/onboard.py --status --json     # 机器可读：home / host / cha
   - 适配器渠道判据改读 `config.json` 的 `channels`。
 - v2.1.0（2026-12-13）：更名「日程秘书」；宿主 × 通道 二维四层；`workbuddy-board` / `workbuddy-md` 改名；脱敏 + 配置化 + 接口对齐 library 5.13.x；5 个骨架。
 - v2.0.0（2026-10-31）：四层架构、event/task/habit 三类对象、能力矩阵与失败链。
-- v2.5（规划）：剩余两个宿主看板骨架（豆包 / 千问）转实测、宿主自动探测。
+- v2.6（规划）：剩余两个宿主看板骨架（豆包 / 千问）转实测、宿主自动探测。
 
 ---
 
@@ -313,6 +339,7 @@ python scripts/onboard.py --status --json     # 机器可读：home / host / cha
 
 > 每次改版本在此**新增一条**（新的在上）；与根目录 `CHANGELOG.md` 顶版保持同步。
 
+- **2.5.0**（2026-12-17）：**飞书通道去连接器化（CLI 优先）**。① 依赖口径：`feishu-calendar` / `feishu-task` 改「`lark-cli` 已装+已授权即可用；飞书连接器为等价备选」；② 新增 `scripts/check_feishu_cli.py`（READY/NOT_READY/NOT_INSTALLED 三态，`needs_refresh` 计 READY）；③ `_registry.md` 能力矩阵增 `transport` 列（cli/library/fs），企微/钉钉口径统一为 CLI 优先；④ 补删除参数差异（`events delete --need-notification false` 不接受 `--yes`；`+delete` 才 `--yes`）与回读语义（cancelled / not_found 1470404 / 搜索索引延迟），补 refresh token 7 天提示、`whoami --json` 取 open_id；⑤ 修残留：唯一提醒渠道、企微「未实测骨架」、宿主以 profile §五 为准。
 - **2.4.0**（2026-12-16）：**四个渠道转正（实测）**——`wecom-calendar`、`wecom-todo`（新增）、`dingtalk-calendar`、`dingtalk-todo`（新增）。实测要点：企微待办 `proceed/finished` 两态、`finish` 须 `finished_all:true`（否则不生效）、无「未开始」；钉钉待办仅 `isDone` 布尔 + `priority` 10/20/30/40、`+search --query`；钉钉日历 `+create` 自动建钉钉会议、`+update` 用 `--event` 需 `--yes`；企微日程时间 `YYYY-MM-DD HH:mm:ss`、提醒为秒、`get --schedule-ids` 复数。骨架名单 4→2（只剩豆包/千问）；能力矩阵增 `wecom-todo` / `dingtalk-todo` 两行；`onboard.py` 的 `UNVERIFIED` 同步收窄。
 - **2.3.0**（2026-12-16）：**`feishu-task` 转正（实测）**——从「未启用·待实测」骨架转为启用渠道。实测：创建/更新/完成/重开/提醒/回读/删除全通；`status` 仅 `todo`/`done`（无「进行中」，WIP 降级归口看板或本地）；`idempotency_key` 接受中文；`due` 是 UTC 零点毫秒；必须带 `--assignee` 才进「我的任务」；`tags` 无字段。注册表骨架名单 5→4 个。
 - **2.2.0**（2026-12-14）：**零预设 + 首次配置向导**。删除 profile 五级解析（不再扫当前工作区/家目录/作者目录结构）；新增 `scripts/onboard.py` 与「第 0 步 · 首次配置」四步向导；配置改单一来源 `<日程根>/config.json` + 指针 `user-config.json`；环境变量改为 `ZYS_SCHEDULE_HOME`（旧名已弃用）；卡片能力三级降级；渠道判据改读 `channels`。

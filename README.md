@@ -3,7 +3,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License"></a>
   <a href="#适配环境"><img src="https://img.shields.io/badge/Platform-WorkBuddy-lightgrey.svg" alt="Platform"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-2.4.0-green.svg" alt="Version"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-2.5.0-green.svg" alt="Version"></a>
 </p>
 
 用方法论把日程与任务排明白：四象限、MoSCoW、精力曲线、时间块、番茄、看板法 + WIP 限制、PDCA 周复盘，再经**可插拔适配器**分发到你实际在用的地方——本地 Markdown、宿主看板、移动文档、日历。
@@ -18,7 +18,7 @@
 
 ## 功能 / 工作流程
 
-1. **意图闸门**——判断这次是做规划、还是纯日历读写（纯读写移交 `lark-calendar`）。
+1. **意图闸门**——判断这次是做规划、还是纯日历读写（纯读写走 `lark-cli calendar`，`lark-calendar` 技能为其封装）。
 2. **规划内核**——捕获 → 澄清 → 定性（四象限 / MoSCoW）→ 落位（精力曲线）→ 缓冲 → 校验（负载 6h / 5 项；WIP ≤3）。
 3. **双轨分流**——`event`（有起止）进日历；`task`/`habit`（有截止、有状态）进看板。
 4. **两阶段确认**——先出「事件卡」（9 字段，零 IO），确认后才写。
@@ -39,10 +39,10 @@
 | 必需 | 无——`local-md` 零依赖，装完即可用 |
 | 可选 · 看板 | `workbuddy-html` 技能（建数据表 + 数据页）+ library 技能 `5.13.x` |
 | 可选 · 移动文档 | library 技能的 `doc/` 模块 |
-| 可选 · 飞书日历 | 飞书连接器 + `lark-calendar` 技能 |
-| 可选 · 飞书任务 | 飞书连接器（task scope） |
-| 可选 · 企业微信日历 / 待办 | 企业微信连接器 + `wecom-cli` ≥1.2.1（已授权） |
-| 可选 · 钉钉日历 / 待办 | 钉钉连接器 + `dws` |
+| 可选 · 飞书日历 | **飞书 CLI（`lark-cli`，已装+已授权）**；飞书连接器为等价备选 |
+| 可选 · 飞书任务 | 同上（`lark-cli` 含 task scope） |
+| 可选 · 企业微信日历 / 待办 | `wecom-cli` ≥1.2.1（已授权）；连接器为等价备选 |
+| 可选 · 钉钉日历 / 待办 | `dws`（已登录）；连接器为等价备选 |
 | 不支持 | 豆包工作看板 / 千问办公看板目前**仅设计骨架，未实测，不可用** |
 
 ## 使用

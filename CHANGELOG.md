@@ -8,6 +8,36 @@
 
 ---
 
+---
+
+## v2.5.0 · 2026-12-17
+
+**性质**：minor——**飞书通道去连接器化（CLI 优先）**：校正「连接器 = 依赖」的错误表述，新增三态判据脚本，能力矩阵补 `transport` 列。
+
+### 背景
+
+WorkBuddy **云电脑模式**无飞书连接器（官方机制：个人授权票据仅存本地、不上云）。实测：安装官方 `lark-cli` 并授权后，**可正常读写飞书日历 / 任务**。反查技能发现口径写错了——两个适配器执行的命令本来就是 `lark-cli`，飞书连接器只是把 CLI 装好并授权好的便捷外壳。旧表述会让云环境误判「依赖未装 → 未启用」而跳过飞书渠道。
+
+### 变更
+
+- **新增 `scripts/check_feishu_cli.py`**：三态判据——`READY`（CLI 已装 + 用户授权可用；`needs_refresh` 也算 READY，调用时自动刷新）/ `NOT_READY`（授权缺失/过期 → 走自愈，**不是未启用**）/ `NOT_INSTALLED`（找不到 `lark-cli` → 才是依赖未装）。退出码 0 / 2 / 3。
+- **`SKILL.md`**：① 版本 2.5.0；② 意图闸门「纯飞书读写」入口改 `lark-cli calendar`（`lark-calendar` 为其封装）；③ 向导第 2 步 B/C/D 改 CLI 口径（B 先跑判据；C 去掉过时的「未实测骨架」）；④ 新增「上下文加载 §3）飞书通道的 CLI 路径判据」；⑤ 模板与脚本补 `check_feishu_cli.py`；⑥ 版本范围 / 变更记录。
+- **`_registry.md`**：① 能力矩阵新增 **`transport` 列**（`cli` / `library` / `fs`），依赖列统一为 CLI 优先（飞书 `lark-cli`、企微 `wecom-cli`、钉钉 `dws`）；② 加「连接器不是依赖」说明；③ §三 补飞书 CLI 路径说明；④ §一 通道层条件改「CLI 可用 + 用户启用」；⑤ §三 调度规则 2、§八 启用判据同步；⑥ 修「宿主以 profile §五 为准」→ `config.json` 的 `host`。
+- **`feishu-calendar.md`**：头部改 CLI 口径；授权自愈补 **refresh token 7 天**运维提示；§三 补 `primary 日历 id` 与 `whoami --json` 取 open_id；**新增 §五「删除与回读语义」**（`events delete --need-notification false` 不接受 `--yes`；`+delete` 才要 `--yes`；删除后 `get` 仍返回 `cancelled`、窗口搜索 0 才算成功；`+search` 有索引延迟）原 §五/§六 顺延为 §六/§七；修「唯一支持原生提醒的渠道」残留。
+- **`feishu-task.md`**：§二 依赖改 CLI 优先（含 task scope 不覆盖日历 scope 的说明）；补 `+create` 返回结构（`data.{guid,...}` 而非 `data.task`）与删除回读（`tasks get` 返回 `not_found` 1470404 即成功）；失败处理改 CLI 口径。
+- **`README.md`** / **`assets/profile.template.md`**：依赖表与徽章（2.5.0）同步。
+
+### 未采纳
+
+云电脑经验文档附录中的真实 ID（app_id / open_id / calendar_id）**不进技能文档**——仓库公开，私有标识不入库。
+
+### 验证
+
+- `check_feishu_cli.py` 五分支桩测通过（READY-valid / READY-needs_refresh / NOT_READY / NOT_INSTALLED / 调用异常）；本机实跑输出 `READY`（`needs_refresh` 口径）。
+- `check_skill --stage publish` 通过（0 阻断 / 0 敏感）。
+
+---
+
 ## v2.4.0 · 2026-12-16
 
 **性质**：minor——**四个渠道由骨架转正**（2 改 + 2 新增）：`wecom-calendar`、`wecom-todo`、`dingtalk-calendar`、`dingtalk-todo`。

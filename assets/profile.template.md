@@ -70,10 +70,10 @@
 | `local-md` | **启用（必开）** | 无 |
 | `workbuddy-board` | `{{启用 / 停用}}` | WorkBuddy 宿主 + `workbuddy-html` 技能；首次需配置数据表 ID |
 | `workbuddy-md` | `{{启用 / 停用}}` | WorkBuddy 宿主 + library 技能 |
-| `feishu-calendar` | `{{启用 / 停用}}` | 飞书连接器 + `lark-calendar` 技能 |
-| `feishu-task` | `{{启用 / 停用}}` | 飞书连接器（task scope） |
-| `wecom-calendar` | `{{启用 / 停用}}` | 企业微信连接器 |
-| `dingtalk-calendar` | `{{启用 / 停用}}` | 钉钉连接器 |
+| `feishu-calendar` | `{{启用 / 停用}}` | 飞书 CLI（`lark-cli`，已装+已授权）；连接器等价备选 |
+| `feishu-task` | `{{启用 / 停用}}` | 飞书 CLI（`lark-cli` 含 task scope）；连接器等价备选 |
+| `wecom-calendar` | `{{启用 / 停用}}` | 企业微信 CLI（`wecom-cli` ≥1.2.1 已授权） |
+| `dingtalk-calendar` | `{{启用 / 停用}}` | 钉钉 CLI（`dws` 已登录） |
 | `doubao-board` | 未启用（待实测） | 豆包工作宿主 |
 | `qwen-board` | 未启用（待实测） | 千问办公宿主 |
 

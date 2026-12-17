@@ -9,7 +9,7 @@
 兜底层（任何宿主可用，零依赖）
 └── local-md
 
-通道层（按「连接器已装 + 用户启用」双条件）
+通道层（按「CLI 可用 + 用户启用」双条件；连接器只是把 CLI 装好并授权的便捷外壳）
 ├── feishu-calendar    飞书日历（event）            启用
 ├── feishu-task        飞书任务（task/habit）      启用（仅 todo/done 两态）
 ├── wecom-calendar     企业微信日历（event）        启用
@@ -28,20 +28,22 @@
 
 ## 二、能力矩阵
 
-| 适配器 | 层 | 宿主 / 依赖 | write | reminder | tags | status | calendar_view | read_back | 状态 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `local-md` | 兜底 | 任意，零依赖 | ✓ | ✗ | ✓ | ✓ | ✗ | ✓ | **启用（必开）** |
-| `workbuddy-board` | 宿主看板 | WorkBuddy + `workbuddy-html` + library `database/` | ✓ | ✗ | ✓ | **✓** | **✓** | ✓ | **启用（需配置）** |
-| `workbuddy-md` | 宿主文档 | WorkBuddy + library `doc/` | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | **启用** |
-| `feishu-calendar` | 通道 | 飞书连接器 + `lark-calendar` | ✓ | **✓** | ✗ | ✗ | ✓ | ✓ | **启用** |
-| `feishu-task` | 通道 | 飞书连接器（task scope） | ✓ | ✓ | ✗ | **◐**（仅 todo/done） | ✗ | ✓ | **启用** |
-| `wecom-calendar` | 通道 | 企业微信连接器 + `wecom-cli` | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | **启用** |
-| `dingtalk-calendar` | 通道 | 钉钉连接器 + `dws` | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | **启用** |
-| `wecom-todo` | 通道 | 企业微信连接器 + `wecom-cli` | ✓ | ✓ | ✗ | **◐**（proceed/finished） | ✗ | ✓ | **启用** |
-| `dingtalk-todo` | 通道 | 钉钉连接器 + `dws` | ✓ | ✓ | ✓ | **◐**（仅 isDone） | ✗ | ✓ | **启用** |
-| `doubao-board` | 宿主看板 | 豆包工作宿主 | 待实测 | 待实测 | 待实测 | 待实测 | 待实测 | 待实测 | **未启用（待实测）** |
-| `qwen-board` | 宿主看板 | 千问办公宿主 | 待实测 | 待实测 | 待实测 | 待实测 | 待实测 | 待实测 | **未启用（待实测）** |
+| 适配器 | 层 | transport | 宿主 / 依赖（CLI 优先） | write | reminder | tags | status | calendar_view | read_back | 状态 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `local-md` | 兜底 | fs | 任意，零依赖 | ✓ | ✗ | ✓ | ✓ | ✗ | ✓ | **启用（必开）** |
+| `workbuddy-board` | 宿主看板 | library | WorkBuddy + `workbuddy-html` + library `database/` | ✓ | ✗ | ✓ | **✓** | **✓** | ✓ | **启用（需配置）** |
+| `workbuddy-md` | 宿主文档 | library | WorkBuddy + library `doc/` | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | **启用** |
+| `feishu-calendar` | 通道 | cli | `lark-cli` 已装+已授权（连接器等价备选） | ✓ | **✓** | ✗ | ✗ | ✓ | ✓ | **启用** |
+| `feishu-task` | 通道 | cli | `lark-cli` 已装+已授权（含 task scope） | ✓ | ✓ | ✗ | **◐**（仅 todo/done） | ✗ | ✓ | **启用** |
+| `wecom-calendar` | 通道 | cli | `wecom-cli` ≥1.2.1 已授权（连接器等价备选） | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | **启用** |
+| `wecom-todo` | 通道 | cli | `wecom-cli` ≥1.2.1 已授权（连接器等价备选） | ✓ | ✓ | ✗ | **◐**（proceed/finished） | ✗ | ✓ | **启用** |
+| `dingtalk-calendar` | 通道 | cli | `dws` 已登录（连接器等价备选） | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | **启用** |
+| `dingtalk-todo` | 通道 | cli | `dws` 已登录（连接器等价备选） | ✓ | ✓ | ✓ | **◐**（仅 isDone） | ✗ | ✓ | **启用** |
+| `doubao-board` | 宿主看板 | 待实测 | 豆包工作宿主 | 待实测 | 待实测 | 待实测 | 待实测 | 待实测 | 待实测 | **未启用（待实测）** |
+| `qwen-board` | 宿主看板 | 待实测 | 千问办公宿主 | 待实测 | 待实测 | 待实测 | 待实测 | 待实测 | 待实测 | **未启用（待实测）** |
 
+> **`transport` 含义**：`cli` = 命令行工具（`lark-cli` / `wecom-cli` / `dws`）；`library` = library 技能脚本；`fs` = 本机文件。
+> **连接器不是依赖**：桌面端「飞书 / 企微 / 钉钉连接器」只是把对应 CLI 装好并授权的便捷外壳。**真正的判据永远是 CLI 可用性**——飞书跑 `scripts/check_feishu_cli.py`（READY / NOT_READY / NOT_INSTALLED），企微 `wecom-cli auth show --status`，钉钉 `dws profile list`。云电脑 / 沙箱没有连接器面板，只要 CLI 已装已授权即可照常分发。
 > `workbuddy-board` 是唯一同时具备 `status` + `calendar_view` 的适配器，对应 R3-B 的「任务进看板、事件进日历」。
 > 具备原生提醒的适配器：`feishu-calendar`、`feishu-task`、`wecom-calendar`、`wecom-todo`、`dingtalk-calendar`、`dingtalk-todo`（六者均可提醒）。
 
@@ -56,6 +58,8 @@
               dingtalk-calendar（event）/ dingtalk-todo（task）
 ```
 
+> **飞书两渠道的 CLI 路径**：`feishu-calendar` / `feishu-task` 的执行入口是 `lark-cli`，**不是连接器**。无连接器面板的环境（云电脑 / 沙箱）只要 CLI 已装且已授权即可用。分发前先跑 `scripts/check_feishu_cli.py` 判三态，判据表见 `SKILL.md`「上下文加载 §3）」。
+
 排序依据：
 
 | 层 | 位置理由 |
@@ -68,8 +72,8 @@
 **调度规则三条**：
 
 1. **兜底层永远尝试**——`local-md` 必开不可关；
-2. **通道层双重判定**——连接器未装 或 用户未启用 → 不调用（不是「失败」，是「未适用」）；
-3. **宿主看板层按当前宿主匹配**——以 `profile.md` §五「当前宿主」为准，**不跨宿主调用**。
+2. **通道层双重判定**——CLI 不可用（未装）或 用户未启用 → 不调用（不是「失败」，是「未适用」）；**CLI 已装但授权过期 = 授权过期，走自愈，不得跳过**；
+3. **宿主看板层按当前宿主匹配**——以 `<日程根>/config.json` 的 `host` 为准，**不跨宿主调用**。
 
 ## 四、按对象类型过滤
 
@@ -127,8 +131,8 @@
 | `local-md` | **启用（必开）** | 兜底底座，不可关闭 |
 | `workbuddy-board` | **启用（需首次配置）** | 依赖 `workbuddy-html` 建表建页；配置见 `scripts/board_config.py` |
 | `workbuddy-md` | 启用 | 移动端简洁阅读版（Markdown 文档） |
-| `feishu-calendar` | 启用 | 对外可见 + 原生提醒 |
-| `feishu-task` | 启用 | 飞书任务：两态（todo/done）+ 相对提醒；**无「进行中」**，WIP 见 `feishu-task.md` §五 |
+| `feishu-calendar` | 启用 | 对外可见 + 原生提醒；执行入口 `lark-cli`（连接器备选） |
+| `feishu-task` | 启用 | 飞书任务：两态（todo/done）+ 相对提醒；**无「进行中」**，WIP 见 `feishu-task.md` §五；执行入口 `lark-cli`（连接器备选） |
 | `wecom-calendar` | 启用 | 企微日程（调度 `wecom-cli calendar`）；三元组（时区/提醒秒）见适配器文档 |
 | `dingtalk-calendar` | 启用 | 钉钉日程（`dws calendar`）；`+create` 自动建钉钉会议 |
 | `doubao-board` | 未启用（待实测） | 骨架，需豆包工作宿主 |
@@ -138,6 +142,6 @@
 
 **宿主判定**：以 `<日程根>/config.json` 的 `host` 字段为准（首次配置时自动识别并登记）；缺失或为 `unknown` 时，在首次输出中提示补齐。
 
-**启用判据**：以同文件的 `channels.<name>.enabled` 为准；`status=unavailable`（未实测骨架）**一律不得调用**。
+**启用判据**：以同文件的 `channels.<name>.enabled` 为准；`status=unavailable`（未实测骨架）**一律不得调用**。飞书两渠道启用前另须 CLI 判据 `READY`（`scripts/check_feishu_cli.py`）：`NOT_READY` = 授权过期 → 自愈，**不是未启用**；`NOT_INSTALLED` 才算依赖未装。
 
 未启用的适配器**不得调用**。**「未启用」不是「失败」**——只需一句话说明，不登记待补。
